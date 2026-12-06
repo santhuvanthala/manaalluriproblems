@@ -15,6 +15,7 @@ import {
   authRoles, categories, categoryChartData, demoComplaints, departments, initialNotifications, latestUpdatesList, mandals, mandalStatsData,
   monthlyTrendData, popularSchemesList, quickServicesList, sidebarNav, teluguNav, villages
 } from './data.js';
+import DashboardHome from './DashboardHome.jsx';
 
 const KEY = 'manaAlluriComplaints_v2';
 const NOTIF_KEY = 'manaAlluriNotifications_v2';
@@ -102,7 +103,7 @@ export default function App() {
   const navigate = useNavigate();
   const rawPage = location.pathname.split('/')[1] || 'home';
   const page = rawPage;
-  const isAuthRoute = page === 'login' || page === 'register' || page === 'auth';
+  const isAuthRoute = page === 'login' || page === 'auth';
 
   const [lang, setLang] = useState(localStorage.getItem('manaLanguage') || 'en');
   const [darkMode, setDarkMode] = useState(localStorage.getItem('manaTheme') === 'dark');
@@ -118,10 +119,10 @@ export default function App() {
   const te = lang === 'te';
 
   useEffect(() => {
-    if (!session && (page === 'dashboard' || page === 'admin')) {
-      navigate('/login', { replace: true });
+    if (isAuthRoute) {
+      navigate('/', { replace: true });
     }
-  }, [session, page, navigate]);
+  }, [isAuthRoute, navigate]);
 
   const loginSession = (user) => {
     setSession(user);
@@ -331,7 +332,7 @@ export default function App() {
   if (page === 'home') {
     return (
       <div className={darkMode ? 'portal-layout theme-dark' : 'portal-layout'}>
-        <PublicHomePage
+        <DashboardHome
           te={te}
           darkMode={darkMode}
           toggleTheme={toggleTheme}
@@ -344,45 +345,20 @@ export default function App() {
           notifOpen={notifOpen}
           setNotifOpen={setNotifOpen}
           markAllNotificationsRead={markAllNotificationsRead}
-          onPreviewPhoto={setPreviewPhoto}
+          complaints={complaints}
+          notify={notify}
+          DistrictEmblem={DistrictEmblem}
         />
-        {previewPhoto && (
-          <div className="photo-modal" onClick={() => setPreviewPhoto(null)} role="dialog" aria-label="Gallery photo preview">
-            <div className="photo-modal-box" onClick={(e) => e.stopPropagation()}>
-              <div className="photo-modal-head">
-                <strong>{previewPhoto.title}</strong>
-                <button onClick={() => setPreviewPhoto(null)} aria-label="Close preview"><X size={18} /></button>
-              </div>
-              <img src={previewPhoto.src} alt={previewPhoto.title} />
-              <p>{previewPhoto.caption}</p>
-            </div>
-          </div>
-        )}
         {toast && <div className="toast"><Check size={17} />{toast}</div>}
       </div>
     );
   }
 
   if (isAuthRoute) {
-    return (
-      <div className={darkMode ? 'portal-layout theme-dark' : 'portal-layout'}>
-        <StandaloneAuthPage
-          te={te}
-          darkMode={darkMode}
-          toggleTheme={toggleTheme}
-          setLanguage={setLanguage}
-          initialMode={page === 'register' ? 'register' : 'login'}
-          initialRole={preselectedRole}
-          go={go}
-          session={session}
-          onLogin={loginSession}
-          onLogout={logoutSession}
-          notify={notify}
-        />
-        {toast && <div className="toast"><Check size={17} />{toast}</div>}
-      </div>
-    );
+    return null;
   }
+
+  const hideSidebar = page === 'citizen-register' || page === 'register';
 
   return (
     <div className={darkMode ? 'portal-layout theme-dark' : 'portal-layout'}>
@@ -402,20 +378,22 @@ export default function App() {
           setNotifOpen={setNotifOpen}
           markAllNotificationsRead={markAllNotificationsRead}
           mobileOpen={mobileOpen}
-          setMobileOpen={setMobileOpen}
+          setMobileOpen={hideSidebar ? undefined : setMobileOpen}
         />
 
         <div className="unified-body">
-          <LeftMenuSidebar
-            te={te}
-            page={page}
-            session={session}
-            go={go}
-            darkMode={darkMode}
-            toggleTheme={toggleTheme}
-            mobileOpen={mobileOpen}
-            setMobileOpen={setMobileOpen}
-          />
+          {!hideSidebar && (
+            <LeftMenuSidebar
+              te={te}
+              page={page}
+              session={session}
+              go={go}
+              darkMode={darkMode}
+              toggleTheme={toggleTheme}
+              mobileOpen={mobileOpen}
+              setMobileOpen={setMobileOpen}
+            />
+          )}
 
           <div className="unified-content-col">
             <main className="unified-main">
@@ -472,37 +450,6 @@ function Page({
   resetDemoData, onPreviewPhoto, refresh, notify, selectedTrackId, session, onLogin, onLogout
 }) {
   if (page === 'dashboard') {
-    if (session?.role === 'officer') {
-      return (
-        <MandalOfficerDashboard
-          te={te}
-          go={go}
-          session={session}
-          complaints={complaints}
-          notifications={notifications}
-          markAllRead={markAllNotificationsRead}
-          verifyByMandal={verifyByMandal}
-          onPreviewPhoto={onPreviewPhoto}
-          resetDemoData={resetDemoData}
-        />
-      );
-    }
-    if (session?.role === 'admin') {
-      return (
-        <DistrictOfficerDashboard
-          te={te}
-          go={go}
-          session={session}
-          complaints={complaints}
-          notifications={notifications}
-          markAllRead={markAllNotificationsRead}
-          updateByDistrict={updateByDistrict}
-          onPreviewPhoto={onPreviewPhoto}
-          resetDemoData={resetDemoData}
-          notify={notify}
-        />
-      );
-    }
     return (
       <CitizenDashboard
         te={te}
@@ -516,7 +463,49 @@ function Page({
       />
     );
   }
-  if (page === 'auth') return <AuthPage te={te} go={go} session={session} onLogin={onLogin} onLogout={onLogout} notify={notify} />;
+  if (page === 'citizen-register' || page === 'register') {
+    return (
+      <CitizenRegisterPage
+        te={te}
+        go={go}
+        session={session}
+        onLogin={onLogin}
+        onLogout={onLogout}
+        notify={notify}
+      />
+    );
+  }
+  if (page === 'mandal-dashboard' || page === 'officer') {
+    return (
+      <MandalOfficerDashboard
+        te={te}
+        go={go}
+        session={session}
+        complaints={complaints}
+        notifications={notifications}
+        markAllRead={markAllNotificationsRead}
+        verifyByMandal={verifyByMandal}
+        onPreviewPhoto={onPreviewPhoto}
+        resetDemoData={resetDemoData}
+      />
+    );
+  }
+  if (page === 'district-dashboard') {
+    return (
+      <DistrictOfficerDashboard
+        te={te}
+        go={go}
+        session={session}
+        complaints={complaints}
+        notifications={notifications}
+        markAllRead={markAllNotificationsRead}
+        updateByDistrict={updateByDistrict}
+        onPreviewPhoto={onPreviewPhoto}
+        resetDemoData={resetDemoData}
+        notify={notify}
+      />
+    );
+  }
   if (page === 'report') {
     if (session?.role === 'officer') {
       return (
@@ -654,26 +643,64 @@ function RoleNotificationsCard({ notifications, markAllRead, onSelect, te }) {
   );
 }
 
-function CitizenDashboard({ te, go, session, complaints, notifications, markAllRead, onPreviewPhoto, notify }) {
-  const myComplaints = complaints.filter(
-    (c) =>
-      c.reportedById === session?.id ||
-      (session?.name && c.name.toLowerCase() === session.name.toLowerCase().replace(' (demo)', '')) ||
-      (session?.mobile && c.mobile === session.mobile)
+function WorkflowLevelBar({ activePage, go, te }) {
+  const levels = activePage === 'mandal-dashboard'
+    ? [
+        { id: 'mandal-dashboard', label: te ? 'మండల అధికారి (ఫార్వర్డ్)' : 'Mandal Officer (Verify & Forward)', Icon: ShieldCheck },
+      ]
+    : [
+        { id: 'dashboard', label: te ? '1. పౌరుని డ్యాష్‌బోర్డ్' : '1. Citizen Dashboard', Icon: User },
+        { id: 'mandal-dashboard', label: te ? '2. మండల అధికారి (ఫార్వర్డ్)' : '2. Mandal Officer (Verify & Forward)', Icon: ShieldCheck },
+      ];
+  return (
+    <div className="dash-card" style={{ padding: '12px 16px' }}>
+      <div className="wf-controls-row" style={{ justifyContent: 'space-between' }}>
+        <strong style={{ fontSize: '13.5px' }}>
+          {activePage === 'mandal-dashboard'
+            ? (te ? 'అధికారి ప్రవాహం:' : 'Officer Workflow:')
+            : (te ? '3-దశల ఫిర్యాదు ప్రవాహం:' : '3-Level Workflow:')}
+        </strong>
+        <div className="wf-tab-row">
+          {levels.map(({ id, label, Icon }) => (
+            <button
+              key={id}
+              className={activePage === id ? 'wf-tab active' : 'wf-tab'}
+              onClick={() => go(id)}
+              style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+            >
+              <Icon size={14} />
+              <span>{label}</span>
+            </button>
+          ))}
+        </div>
+      </div>
+    </div>
   );
-  const shownMine = myComplaints.length ? myComplaints : complaints.slice(0, 4);
+}
+
+function CitizenDashboard({ te, go, session, complaints, notifications, markAllRead, onPreviewPhoto, notify }) {
+  const myComplaints = session
+    ? complaints.filter(
+        (c) =>
+          c.reportedById === session.id ||
+          (session.name && c.name.toLowerCase() === session.name.toLowerCase().replace(' (demo)', '')) ||
+          (session.mobile && c.mobile === session.mobile)
+      )
+    : complaints;
+  const shownMine = myComplaints.length ? myComplaints : complaints;
   const verifiedCount = shownMine.filter((c) => c.forwardedToDistrict).length;
   const resolvedCount = shownMine.filter((c) => c.status === 'Resolved').length;
 
   const kpis = [
     { label: te ? 'నా ఫిర్యాదులు' : 'My Reported Problems', value: shownMine.length, delta: 'History', tone: 'blue', Icon: ClipboardList, target: 'history' },
-    { label: te ? 'మండల నిర్ధారణ' : 'Mandal Verified & Forwarded', value: verifiedCount, delta: 'Forwarded', tone: 'amber', Icon: Forward, target: 'history' },
-    { label: te ? 'పరిష్కరించబడినవి' : 'Resolved Problems', value: resolvedCount, delta: 'Completed', tone: 'green', Icon: CheckCircle2, target: 'history' },
+    { label: te ? 'మండల నిర్ధారణ' : 'Mandal Verified & Forwarded', value: verifiedCount, delta: 'Forwarded', tone: 'amber', Icon: Forward, target: 'mandal-dashboard' },
+    { label: te ? 'పరిష్కరించబడినవి' : 'Resolved Problems', value: resolvedCount, delta: 'Completed', tone: 'green', Icon: CheckCircle2, target: 'district-dashboard' },
     { label: te ? 'జిల్లా మొత్తం డెమో' : 'Total District Reports', value: (2840 + complaints.length).toLocaleString(), delta: '12%', tone: 'orange', Icon: Users, target: 'problems' }
   ];
 
   return (
     <div className="dash-wrap">
+      <WorkflowLevelBar activePage="dashboard" go={go} te={te} />
       <div className="dash-titlebar">
         <div className="dash-heading">
           <span className="dash-title-icon"><User size={22} /></span>
@@ -683,6 +710,9 @@ function CitizenDashboard({ te, go, session, complaints, notifications, markAllR
           </div>
         </div>
         <div className="dash-meta">
+          <button className="btn-soft" onClick={() => go('citizen-register')}>
+            <UserPlus size={16} /> {te ? 'పౌర రిజిస్టర్' : 'Citizen Register'}
+          </button>
           <button className="btn-primary" onClick={() => go('report')}>
             <Plus size={16} /> {te ? 'సమస్యను నివేదించండి' : 'Report Village Problem'}
           </button>
@@ -788,6 +818,7 @@ function MandalOfficerDashboard({ te, go, session, complaints, notifications, ma
 
   return (
     <div className="dash-wrap">
+      <WorkflowLevelBar activePage="mandal-dashboard" go={go} te={te} />
       <div className="dash-titlebar">
         <div className="dash-heading">
           <span className="dash-title-icon"><ShieldCheck size={22} /></span>
@@ -944,9 +975,16 @@ function MandalOfficerDashboard({ te, go, session, complaints, notifications, ma
                       </strong>
                       <small>{c.mandalVerifiedBy} · {c.mandalVerifiedAt} · {c.mandalRemarks}</small>
                     </div>
-                    <button className="btn-soft" onClick={() => go('track', { trackId: c.id })}>
-                      Timeline <ArrowRight size={14} />
-                    </button>
+                    <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                      {c.mandalStatus === 'Genuine' && (
+                        <button className="btn-primary" onClick={() => go('district-dashboard')}>
+                          District Queue <ArrowRight size={14} />
+                        </button>
+                      )}
+                      <button className="btn-soft" onClick={() => go('track', { trackId: c.id })}>
+                        Timeline <ArrowRight size={14} />
+                      </button>
+                    </div>
                   </div>
                 )}
               </div>
@@ -1006,6 +1044,7 @@ function DistrictOfficerDashboard({ te, go, session, complaints, notifications, 
 
   return (
     <div className="dash-wrap">
+      <WorkflowLevelBar activePage="district-dashboard" go={go} te={te} />
       <div className="dash-titlebar">
         <div className="dash-heading">
           <span className="dash-title-icon"><Landmark size={22} /></span>
@@ -2521,6 +2560,313 @@ function InfoPage({ te, page, go, session }) {
   );
 }
 
+function CitizenRegisterPage({ te, go, session, onLogin, onLogout, notify }) {
+  const [mode, setMode] = useState('register');
+  const [showPass, setShowPass] = useState(false);
+  const [errors, setErrors] = useState({});
+  const [registeredUsers, setRegisteredUsers] = useState(() => readUsers().filter((u) => u.role === 'citizen'));
+  const [loginForm, setLoginForm] = useState({ identifier: '', password: '' });
+  const [regForm, setRegForm] = useState({
+    name: '',
+    mobile: '',
+    email: '',
+    mandal: mandals[0],
+    village: villages[0],
+    password: '',
+    confirm: ''
+  });
+
+  const handleCitizenLogin = (e) => {
+    e.preventDefault();
+    const er = {};
+    if (!loginForm.identifier.trim()) er.identifier = 'Enter registered email or mobile number';
+    if (!loginForm.password.trim()) er.password = 'Enter password';
+    setErrors(er);
+    if (Object.keys(er).length) return;
+
+    const users = readUsers().filter((u) => u.role === 'citizen');
+    const idLower = loginForm.identifier.trim().toLowerCase();
+    const matched = users.find(
+      (u) => u.email.toLowerCase() === idLower || u.mobile === loginForm.identifier.trim()
+    );
+    if (matched && matched.password !== loginForm.password) {
+      setErrors({ password: 'Incorrect password for this citizen account' });
+      return;
+    }
+
+    const demoCitizen = authRoles.find((r) => r.id === 'citizen');
+    const user = matched || {
+      id: `USR-${Date.now().toString().slice(-6)}`,
+      role: 'citizen',
+      name: loginForm.identifier.includes('@') ? loginForm.identifier.split('@')[0] : (demoCitizen?.demoName || 'Citizen'),
+      email: loginForm.identifier.includes('@') ? loginForm.identifier.trim() : (demoCitizen?.demoEmail || 'citizen@manaalluri.demo'),
+      mobile: /^[0-9+\s-]{8,15}$/.test(loginForm.identifier.trim()) ? loginForm.identifier.trim() : (demoCitizen?.demoMobile || '9876543210'),
+      mandal: demoCitizen?.demoMandal || mandals[0],
+      village: demoCitizen?.demoVillage || villages[0]
+    };
+
+    onLogin(user);
+    notify(`Signed in as Citizen: ${user.name}`);
+    go('dashboard');
+  };
+
+  const quickDemoCitizen = () => {
+    const cfg = authRoles.find((r) => r.id === 'citizen');
+    const user = {
+      id: 'DEMO-CITIZEN',
+      role: 'citizen',
+      name: cfg?.demoName || 'Ramesh Naidu (Demo)',
+      email: cfg?.demoEmail || 'citizen@manaalluri.demo',
+      mobile: cfg?.demoMobile || '9876543210',
+      mandal: cfg?.demoMandal || mandals[0],
+      village: cfg?.demoVillage || villages[0]
+    };
+    onLogin(user);
+    notify(`Signed in as ${user.name}`);
+    go('dashboard');
+  };
+
+  const handleRegister = (e) => {
+    e.preventDefault();
+    const er = {};
+    if (!regForm.name.trim()) er.name = 'Enter citizen full name';
+    if (!/^[0-9+\s-]{10,15}$/.test(regForm.mobile.trim())) er.mobile = 'Enter a valid 10-digit mobile number';
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(regForm.email.trim())) er.email = 'Enter a valid email address';
+    if (regForm.password.length < 4) er.password = 'Password must be at least 4 characters';
+    if (regForm.password !== regForm.confirm) er.confirm = 'Passwords do not match';
+    setErrors(er);
+    if (Object.keys(er).length) return;
+
+    const users = readUsers();
+    const emailLower = regForm.email.trim().toLowerCase();
+    if (users.some((u) => u.role === 'citizen' && u.email.toLowerCase() === emailLower)) {
+      setErrors({ email: 'A citizen with this email is already registered' });
+      return;
+    }
+
+    const newUser = {
+      id: `USR-${Date.now().toString().slice(-6)}`,
+      role: 'citizen',
+      name: regForm.name.trim(),
+      mobile: regForm.mobile.trim(),
+      email: regForm.email.trim(),
+      mandal: regForm.mandal,
+      village: regForm.village,
+      password: regForm.password
+    };
+
+    const nextUsers = [newUser, ...users];
+    try { localStorage.setItem(USERS_KEY, JSON.stringify(nextUsers)); } catch {}
+    setRegisteredUsers(nextUsers.filter((u) => u.role === 'citizen'));
+    onLogin(newUser);
+    notify(`Citizen registered: ${newUser.name}`);
+    go('dashboard');
+  };
+
+  return (
+    <>
+      <PageHero
+        eyebrow="CITIZEN PORTAL ACCESS"
+        title={mode === 'register' ? (te ? 'పౌర రిజిస్ట్రేషన్' : 'Citizen Registration') : (te ? 'పౌర లాగిన్' : 'Citizen Login')}
+        desc={te ? 'మీ గ్రామం మరియు మండల సమస్యలను నివేదించడానికి పౌరునిగా నమోదు లేదా లాగిన్ చేయండి.' : 'Register a new citizen profile or sign in to report village problems and track your submissions.'}
+      />
+
+      <div className="auth-layout">
+        <div className="panel auth-card">
+          <div className="auth-tabs" role="tablist">
+            <button
+              type="button"
+              className={mode === 'register' ? 'auth-tab active' : 'auth-tab'}
+              onClick={() => { setMode('register'); setErrors({}); }}
+            >
+              <UserPlus size={17} /> {te ? 'పౌర రిజిస్టర్' : 'Citizen Register'}
+            </button>
+            <button
+              type="button"
+              className={mode === 'login' ? 'auth-tab active' : 'auth-tab'}
+              onClick={() => { setMode('login'); setErrors({}); }}
+            >
+              <LogIn size={17} /> {te ? 'పౌర లాగిన్' : 'Citizen Login'}
+            </button>
+          </div>
+
+          {mode === 'register' ? (
+            <>
+              <div className="notice" style={{ marginBottom: 0 }}>
+                <UserPlus size={17} />
+                <span><strong>Citizen Registration</strong> · Enter your details below to register in this browser demo and open your Citizen Dashboard.</span>
+              </div>
+
+              <form className="auth-form" onSubmit={handleRegister} noValidate>
+                <div className="form-grid">
+                  <Field label="Citizen Full Name" error={errors.name}>
+                    <input
+                      value={regForm.name}
+                      onChange={(e) => setRegForm({ ...regForm, name: e.target.value })}
+                      placeholder="Enter citizen full name"
+                    />
+                  </Field>
+                  <Field label="Mobile Number" error={errors.mobile}>
+                    <input
+                      value={regForm.mobile}
+                      onChange={(e) => setRegForm({ ...regForm, mobile: e.target.value })}
+                      placeholder="10-digit mobile number"
+                      inputMode="tel"
+                    />
+                  </Field>
+                  <Field label="Email Address" error={errors.email} wide>
+                    <input
+                      type="email"
+                      value={regForm.email}
+                      onChange={(e) => setRegForm({ ...regForm, email: e.target.value })}
+                      placeholder="citizen@manaalluri.demo"
+                    />
+                  </Field>
+                  <Field label="Mandal">
+                    <select value={regForm.mandal} onChange={(e) => setRegForm({ ...regForm, mandal: e.target.value })}>
+                      {mandals.map((m) => <option key={m}>{m}</option>)}
+                    </select>
+                  </Field>
+                  <Field label="Village">
+                    <select value={regForm.village} onChange={(e) => setRegForm({ ...regForm, village: e.target.value })}>
+                      {villages.map((v) => <option key={v}>{v}</option>)}
+                    </select>
+                  </Field>
+                  <Field label="Password" error={errors.password}>
+                    <div className="password-row">
+                      <input
+                        type={showPass ? 'text' : 'password'}
+                        value={regForm.password}
+                        onChange={(e) => setRegForm({ ...regForm, password: e.target.value })}
+                        placeholder="Create password"
+                      />
+                      <button
+                        type="button"
+                        className="eye-btn"
+                        onClick={() => setShowPass(!showPass)}
+                        aria-label={showPass ? 'Hide password' : 'Show password'}
+                      >
+                        {showPass ? <EyeOff size={17} /> : <Eye size={17} />}
+                      </button>
+                    </div>
+                  </Field>
+                  <Field label="Confirm Password" error={errors.confirm}>
+                    <input
+                      type={showPass ? 'text' : 'password'}
+                      value={regForm.confirm}
+                      onChange={(e) => setRegForm({ ...regForm, confirm: e.target.value })}
+                      placeholder="Re-enter password"
+                    />
+                  </Field>
+                </div>
+
+                <button className="btn-primary auth-submit" type="submit">
+                  <UserPlus size={17} /> Register as Citizen
+                </button>
+              </form>
+            </>
+          ) : (
+            <>
+              <div className="notice" style={{ marginBottom: 0 }}>
+                <LogIn size={17} />
+                <span><strong>Citizen Login</strong> · Sign in with your registered email or mobile number.</span>
+              </div>
+
+              <form className="auth-form" onSubmit={handleCitizenLogin} noValidate>
+                <Field label="Citizen Email or Mobile" error={errors.identifier}>
+                  <input
+                    value={loginForm.identifier}
+                    onChange={(e) => setLoginForm({ ...loginForm, identifier: e.target.value })}
+                    placeholder="citizen@manaalluri.demo or 9876543210"
+                  />
+                </Field>
+
+                <Field label="Password" error={errors.password}>
+                  <div className="password-row">
+                    <input
+                      type={showPass ? 'text' : 'password'}
+                      value={loginForm.password}
+                      onChange={(e) => setLoginForm({ ...loginForm, password: e.target.value })}
+                      placeholder="Enter password"
+                    />
+                    <button
+                      type="button"
+                      className="eye-btn"
+                      onClick={() => setShowPass(!showPass)}
+                      aria-label={showPass ? 'Hide password' : 'Show password'}
+                    >
+                      {showPass ? <EyeOff size={17} /> : <Eye size={17} />}
+                    </button>
+                  </div>
+                </Field>
+
+                <button className="btn-primary auth-submit" type="submit">
+                  <KeyRound size={17} /> Login as Citizen
+                </button>
+
+                <div className="quick-demo-box">
+                  <span className="eyebrow">QUICK DEMO CITIZEN SIGN IN</span>
+                  <div className="quick-demo-btns">
+                    <button type="button" className="btn-soft" onClick={quickDemoCitizen}>
+                      <User size={15} /> Demo Citizen
+                    </button>
+                  </div>
+                </div>
+              </form>
+            </>
+          )}
+        </div>
+
+        <aside className="auth-aside">
+          {session && (
+            <div className="panel session-card">
+              <div className="session-head">
+                <span className="aside-icon"><UserCheck size={20} /></span>
+                <div>
+                  <span className="eyebrow">ACTIVE CITIZEN PROFILE</span>
+                  <h3>{session.name}</h3>
+                </div>
+              </div>
+              <div className="session-meta">
+                <div><small>EMAIL</small><strong>{session.email}</strong></div>
+                <div><small>MOBILE</small><strong>{session.mobile}</strong></div>
+                {session.mandal && <div><small>MANDAL</small><strong>{session.mandal.split(' (')[0]}</strong></div>}
+                {session.village && <div><small>VILLAGE</small><strong>{session.village}</strong></div>}
+              </div>
+              <div className="session-actions">
+                <button className="btn-primary" onClick={() => go('dashboard')}>
+                  Open Citizen Dashboard <ArrowRight size={14} />
+                </button>
+                <button className="btn-soft" onClick={onLogout}>
+                  Clear Profile
+                </button>
+              </div>
+            </div>
+          )}
+
+          <div className="panel">
+            <span className="eyebrow">REGISTERED CITIZENS ({registeredUsers.length})</span>
+            {registeredUsers.length === 0 ? (
+              <p style={{ margin: '10px 0 0', fontSize: '13.5px' }}>
+                No citizen accounts registered yet. Fill the form to register your profile locally.
+              </p>
+            ) : (
+              <div className="role-guide-list" style={{ marginTop: '10px' }}>
+                {registeredUsers.slice(0, 5).map((u) => (
+                  <div className="role-guide-item" key={u.id}>
+                    <strong>{u.name}</strong>
+                    <p>{u.mobile} · {u.mandal.split(' (')[0]} ({u.village})</p>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </aside>
+      </div>
+    </>
+  );
+}
+
 const roleIcons = {
   citizen: User,
   officer: ShieldCheck,
@@ -2938,24 +3284,17 @@ function SchemeArt({ id }) {
 }
 
 function LeftMenuSidebar({ te, page, session, go, darkMode, toggleTheme, mobileOpen, setMobileOpen }) {
+  const isMandalPage = page === 'mandal-dashboard' || page === 'officer';
   const menuItems = [
     { id: 'home', label: te ? 'హోమ్' : 'Home', Icon: HomeIcon, active: page === 'home' },
-    session
-      ? {
-          id: 'dashboard',
-          label: session.role === 'officer'
-            ? (te ? 'మండల డ్యాష్‌బోర్డ్' : 'Mandal Dashboard')
-            : session.role === 'admin'
-            ? (te ? 'జిల్లా డ్యాష్‌బోర్డ్' : 'District Dashboard')
-            : (te ? 'నా డ్యాష్‌బోర్డ్' : 'My Dashboard'),
-          Icon: LayoutDashboard,
-          active: page === 'dashboard' || page === 'admin'
-        }
-      : { id: 'login', label: te ? 'లాగిన్ / రిజిస్టర్' : 'Login / Register', Icon: LogIn, active: page === 'login' || page === 'register' || page === 'auth' },
+    { id: 'dashboard', label: te ? 'పౌరుని డ్యాష్‌బోర్డ్' : 'Citizen Dashboard', Icon: LayoutDashboard, active: page === 'dashboard' },
+    { id: 'citizen-register', label: te ? 'పౌర రిజిస్టర్' : 'Citizen Register', Icon: UserPlus, active: page === 'citizen-register' || page === 'register' },
+    { id: 'mandal-dashboard', label: te ? 'మండల అధికారి' : 'Mandal Officer', Icon: ShieldCheck, active: isMandalPage },
+    { id: 'district-dashboard', label: te ? 'జిల్లా అధికారి' : 'District Officer', Icon: Landmark, active: page === 'district-dashboard' || page === 'admin' },
     { id: 'categories', label: te ? 'సేవలు & వర్గాలు' : 'Services', Icon: Layers, active: page === 'categories' || page === 'problems' },
     { id: 'schemes', label: te ? 'పథకాలు' : 'Schemes', Icon: Landmark, active: page === 'schemes' },
     { id: 'about', label: te ? 'జిల్లా గురించి' : 'District', Icon: Building2, active: page === 'about' },
-    ...(session?.role === 'officer'
+    ...(isMandalPage || session?.role === 'officer'
       ? []
       : [
           { id: 'report', label: te ? 'సమస్యను నివేదించండి' : 'Grievance / Report', Icon: ClipboardList, active: page === 'report' },
@@ -3121,7 +3460,7 @@ function PortalHeader({
               </div>
             )}
 
-            {session ? (
+            {session && (
               <div className="nav-user-cluster">
                 <button className="nav-user-pill" onClick={() => go('dashboard')} title="Open your dashboard">
                   <span className={`role-dot ${session.role}`} />
@@ -3132,11 +3471,6 @@ function PortalHeader({
                   <LogOut size={17} />
                 </button>
               </div>
-            ) : (
-              <button className="nav-login-btn" onClick={() => go('login')} title="Login or Register">
-                <User size={18} />
-                <span>{te ? 'లాగిన్' : 'Login'}</span>
-              </button>
             )}
           </div>
         </div>
@@ -3164,7 +3498,10 @@ function WaveFooter({ go, session }) {
           <button onClick={() => go('about')}>Privacy Policy</button>
           <button onClick={() => go('schemes')}>Terms &amp; Conditions</button>
           <button onClick={() => go('contact')}>Feedback</button>
-          <button onClick={() => go(session ? 'dashboard' : 'login')}>{session ? 'Role Dashboard' : 'Login / Register'}</button>
+          <button onClick={() => go('dashboard')}>Citizen Dashboard</button>
+          <button onClick={() => go('citizen-register')}>Citizen Register</button>
+          <button onClick={() => go('mandal-dashboard')}>Mandal Officer</button>
+          <button onClick={() => go('district-dashboard')}>District Officer</button>
         </div>
 
         <div className="wave-footer-social">

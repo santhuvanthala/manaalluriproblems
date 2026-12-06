@@ -4,4 +4,5 @@ import { BrowserRouter } from 'react-router-dom';
 import App from './App.jsx';
 import './styles.css';
 import './pages.css';
+import './dashboard.css';
 createRoot(document.getElementById('root')).render(<BrowserRouter><App /></BrowserRouter>);
