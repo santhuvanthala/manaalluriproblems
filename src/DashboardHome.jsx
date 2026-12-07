@@ -10,7 +10,6 @@ import {
   Globe2,
   Home as HomeIcon,
   Landmark,
-  LogOut,
   Map as MapIcon,
   Megaphone,
   Moon,
@@ -18,7 +17,6 @@ import {
   ShieldCheck,
   Smartphone,
   Sun,
-  User,
   UserPlus,
   Users
 } from 'lucide-react';
@@ -154,6 +152,12 @@ export default function DashboardHome({
 
   return (
     <div className={darkMode ? 'dh-root dh-dark' : 'dh-root'}>
+      <div className="dh-bg-motion" aria-hidden="true">
+        <div className="dh-bg-image" />
+        <div className="dh-bg-scrim" />
+        <div className="dh-sun-glow" />
+      </div>
+
       {/* Top Bar */}
       <header className="dh-topbar">
         <div className="dh-topbar-left">
@@ -285,18 +289,6 @@ export default function DashboardHome({
             <UserPlus size={15} />
             <span>{te ? 'పౌర రిజిస్టర్' : 'Citizen Register'}</span>
           </button>
-
-          {session && (
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <button className="dh-login-btn" onClick={() => go('dashboard')}>
-                <User size={16} />
-                <span>{session.name.split(' ')[0]}</span>
-              </button>
-              <button className="dh-icon-btn" onClick={onLogout} aria-label="Logout" title="Logout">
-                <LogOut size={16} />
-              </button>
-            </div>
-          )}
         </div>
       </header>
 
@@ -324,14 +316,14 @@ export default function DashboardHome({
               <span className="dh-stat-icon white"><Users size={26} /></span>
               <div className="dh-stat-text">
                 <span>{te ? 'మొత్తం మండలాలు' : 'Total Mandals'}</span>
-                <strong>16</strong>
+                <strong>11</strong>
               </div>
             </div>
             <div className="dh-stat-cell">
               <span className="dh-stat-icon white"><Building2 size={26} /></span>
               <div className="dh-stat-text">
                 <span>{te ? 'మొత్తం గ్రామాలు' : 'Total Villages'}</span>
-                <strong>672</strong>
+                <strong>2,140</strong>
               </div>
             </div>
             <div className="dh-stat-cell">
@@ -375,11 +367,11 @@ export default function DashboardHome({
                 <div className="dh-glance-metrics">
                   <div className="dh-glance-row">
                     <span className="dh-glance-row-label"><Building2 size={14} /> {te ? 'మండలాలు' : 'Total Mandals'}</span>
-                    <strong>16</strong>
+                    <strong>11</strong>
                   </div>
                   <div className="dh-glance-row">
                     <span className="dh-glance-row-label"><HomeIcon size={14} /> {te ? 'గ్రామాలు' : 'Total Villages'}</span>
-                    <strong>672</strong>
+                    <strong>2,140</strong>
                   </div>
                   <div className="dh-glance-row">
                     <span className="dh-glance-row-label"><Users size={14} /> {te ? 'జనాభా' : 'Population'}</span>
@@ -401,7 +393,7 @@ export default function DashboardHome({
             <div className="dh-glass-card">
               <div className="dh-card-head">
                 <div className="dh-card-title">
-                  <Megaphone size={17} color="#f8e38c" />
+                  <Megaphone size={17} color="#249241" />
                   <h2>{te ? 'తాజా అప్‌డేట్స్' : 'Latest Updates'}</h2>
                 </div>
                 <button className="dh-view-all" onClick={() => go('problems')}>
@@ -410,16 +402,18 @@ export default function DashboardHome({
                 </button>
               </div>
 
-              <div className="dh-updates-list">
-                {updates.map((u) => (
-                  <button key={u.title} className="dh-update-row" onClick={() => go(u.target)}>
-                    <span className="dh-update-left">
-                      <span className="dh-dot" style={{ background: u.dot }} />
-                      <span>{u.title}</span>
-                    </span>
-                    <span className="dh-update-date">{u.date}</span>
-                  </button>
-                ))}
+              <div className="dh-updates-viewport">
+                <div className="dh-updates-track">
+                  {[...updates, ...updates].map((u, idx) => (
+                    <button key={`${u.title}-${idx}`} className="dh-update-row" onClick={() => go(u.target)}>
+                      <span className="dh-update-left">
+                        <span className="dh-dot" style={{ background: u.dot }} />
+                        <span>{u.title}</span>
+                      </span>
+                      <span className="dh-update-date">{u.date}</span>
+                    </button>
+                  ))}
+                </div>
               </div>
             </div>
 
@@ -427,7 +421,7 @@ export default function DashboardHome({
             <div className="dh-glass-card dh-schemes-panel">
               <div className="dh-card-head">
                 <div className="dh-card-title">
-                  <FileCheck2 size={17} color="#f4f8e6" />
+                  <FileCheck2 size={17} color="#249241" />
                   <h2>{te ? 'ప్రముఖ పథకాలు' : 'Popular Schemes'}</h2>
                 </div>
                 <button className="dh-view-all" onClick={() => go('schemes')}>

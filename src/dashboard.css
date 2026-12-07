@@ -7,13 +7,100 @@
   flex-direction: column;
   color: #f4faf6;
   background-color: #0b2217;
-  background-image:
-    linear-gradient(125deg, rgba(9, 26, 16, 0.46) 0%, rgba(12, 32, 20, 0.12) 48%, rgba(9, 24, 15, 0.42) 100%),
-    url('/images/dashboard-bg-4k.jpg');
+  overflow-x: hidden;
+}
+
+/* Animated 4K Sunrise Background Layer */
+.dh-bg-motion {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.dh-bg-image {
+  position: absolute;
+  inset: -3%;
+  background-image: url('/images/dashboard-bg-4k.jpg');
   background-size: cover;
   background-position: center center;
-  background-attachment: fixed;
-  overflow-x: hidden;
+  animation: dhBgDrift 28s ease-in-out infinite alternate;
+  will-change: transform;
+}
+
+.dh-bg-scrim {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(125deg, rgba(9, 26, 16, 0.44) 0%, rgba(12, 32, 20, 0.1) 48%, rgba(9, 24, 15, 0.38) 100%);
+}
+
+.dh-sun-glow {
+  position: absolute;
+  top: -12%;
+  right: -4%;
+  width: 58vw;
+  height: 58vw;
+  max-width: 780px;
+  max-height: 780px;
+  border-radius: 999px;
+  background: radial-gradient(circle, rgba(255, 222, 128, 0.34) 0%, rgba(255, 184, 72, 0.14) 38%, rgba(255, 184, 72, 0) 72%);
+  mix-blend-mode: screen;
+  animation: dhSunPulse 7s ease-in-out infinite alternate;
+  will-change: transform, opacity;
+}
+
+.dh-topbar,
+.dh-body {
+  position: relative;
+  z-index: 2;
+}
+
+@keyframes dhBgDrift {
+  0% {
+    transform: scale(1) translate3d(0, 0, 0);
+  }
+  100% {
+    transform: scale(1.06) translate3d(-1.2%, -0.8%, 0);
+  }
+}
+
+@keyframes dhSunPulse {
+  0% {
+    opacity: 0.72;
+    transform: scale(0.96);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1.08);
+  }
+}
+
+@keyframes dhFadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.dh-hero {
+  animation: dhFadeUp 0.55s ease-out both;
+}
+
+.dh-stats-bar {
+  animation: dhFadeUp 0.65s ease-out 0.08s both;
+}
+
+.dh-lower-grid {
+  animation: dhFadeUp 0.75s ease-out 0.16s both;
+}
+
+.dh-footer-strip {
+  animation: dhFadeUp 0.85s ease-out 0.22s both;
 }
 
 /* Top Glass Header */
@@ -724,16 +811,17 @@
 }
 
 .dh-glass-card {
-  background: rgba(12, 31, 20, 0.62);
-  backdrop-filter: blur(18px) saturate(135%);
-  -webkit-backdrop-filter: blur(18px) saturate(135%);
-  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  border: 1px solid rgba(255, 255, 255, 0.88);
   border-radius: 12px;
   padding: 16px 17px;
+  color: #163327;
   display: flex;
   flex-direction: column;
   gap: 12px;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 14px 34px rgba(0, 0, 0, 0.28);
+  box-shadow: 0 16px 38px rgba(8, 26, 16, 0.24);
 }
 
 .dh-card-head {
@@ -753,16 +841,16 @@
   margin: 0;
   font-family: 'Manrope', 'DM Sans', sans-serif;
   font-size: 15.5px;
-  font-weight: 700;
-  color: #ffffff;
+  font-weight: 800;
+  color: #153827;
 }
 
 .dh-view-all {
   border: 0;
   background: transparent;
-  color: rgba(235, 246, 238, 0.86);
+  color: #1d7e48;
   font-size: 12px;
-  font-weight: 500;
+  font-weight: 700;
   display: inline-flex;
   align-items: center;
   gap: 4px;
@@ -770,7 +858,7 @@
 }
 
 .dh-view-all:hover {
-  color: #82ee9f;
+  color: #125c33;
 }
 
 /* District at a Glance Card */
@@ -798,7 +886,7 @@
 .dh-district-svg {
   width: 108px;
   height: 148px;
-  filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.35));
+  filter: drop-shadow(0 6px 12px rgba(21, 56, 39, 0.22));
 }
 
 .dh-glance-metrics {
@@ -813,23 +901,23 @@
   gap: 8px;
   font-size: 12.5px;
   padding-bottom: 5px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  border-bottom: 1px solid rgba(22, 51, 39, 0.09);
 }
 
 .dh-glance-row-label {
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  color: rgba(228, 242, 232, 0.86);
+  color: #3f5c4e;
 }
 
 .dh-glance-row-label svg {
-  color: #a9d988;
+  color: #249241;
 }
 
 .dh-glance-row strong {
-  font-weight: 700;
-  color: #ffffff;
+  font-weight: 800;
+  color: #153827;
 }
 
 .dh-glance-profile-btn {
@@ -851,33 +939,52 @@
   filter: brightness(1.08);
 }
 
-/* Latest Updates List */
-.dh-updates-list {
-  display: grid;
-  gap: 4px;
+/* Latest Updates Auto-Scrolling Feed */
+.dh-updates-viewport {
+  position: relative;
+  height: 186px;
+  overflow: hidden;
+  mask-image: linear-gradient(to bottom, transparent 0%, #000 8%, #000 92%, transparent 100%);
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 8%, #000 92%, transparent 100%);
+}
+
+.dh-updates-track {
+  display: flex;
+  flex-direction: column;
+  animation: dhUpdatesScroll 18s linear infinite;
+}
+
+.dh-updates-viewport:hover .dh-updates-track,
+.dh-updates-viewport:focus-within .dh-updates-track {
+  animation-play-state: paused;
+}
+
+@keyframes dhUpdatesScroll {
+  0% {
+    transform: translateY(0);
+  }
+  100% {
+    transform: translateY(-50%);
+  }
 }
 
 .dh-update-row {
   width: 100%;
   border: 0;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.09);
+  border-bottom: 1px solid rgba(22, 51, 39, 0.08);
   background: transparent;
-  padding: 8px 4px;
+  padding: 9px 6px;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
   text-align: left;
-  color: #f3faf5;
+  color: #183828;
   transition: background 0.15s ease;
 }
 
-.dh-update-row:last-child {
-  border-bottom: 0;
-}
-
 .dh-update-row:hover {
-  background: rgba(255, 255, 255, 0.06);
+  background: rgba(36, 146, 65, 0.08);
   border-radius: 6px;
 }
 
@@ -897,6 +1004,7 @@
 
 .dh-update-left span:last-child {
   font-size: 12.5px;
+  font-weight: 500;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -904,7 +1012,7 @@
 
 .dh-update-date {
   font-size: 11.5px;
-  color: rgba(215, 232, 220, 0.72);
+  color: #5b7467;
   white-space: nowrap;
   flex-shrink: 0;
 }
@@ -918,21 +1026,23 @@
 }
 
 .dh-scheme-card {
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  background: rgba(12, 28, 19, 0.72);
+  border: 1px solid rgba(22, 51, 39, 0.1);
+  background: #ffffff;
   border-radius: 9px;
   overflow: hidden;
   padding: 0;
   text-align: left;
-  color: #ffffff;
+  color: #163327;
   display: flex;
   flex-direction: column;
-  transition: transform 0.18s ease, border-color 0.18s ease;
+  box-shadow: 0 4px 12px rgba(15, 42, 26, 0.06);
+  transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
 }
 
 .dh-scheme-card:hover {
   transform: translateY(-2px);
-  border-color: rgba(126, 232, 157, 0.55);
+  border-color: rgba(36, 146, 65, 0.45);
+  box-shadow: 0 10px 22px rgba(15, 42, 26, 0.14);
 }
 
 .dh-scheme-card img {
@@ -953,12 +1063,13 @@
   font-size: 12px;
   font-weight: 700;
   line-height: 1.25;
+  color: #153827;
 }
 
 .dh-scheme-info span {
   font-size: 10.5px;
   line-height: 1.3;
-  color: rgba(218, 234, 223, 0.76);
+  color: #536e60;
 }
 
 /* Bottom 3-Column Glass Footer Strip */
@@ -1180,9 +1291,14 @@
 
 .dh-root.dh-dark {
   background-color: #040b07;
-  background-image:
-    linear-gradient(135deg, rgba(3, 9, 6, 0.84) 0%, rgba(6, 16, 11, 0.68) 48%, rgba(3, 10, 7, 0.86) 100%),
-    url('/images/dashboard-bg-4k.jpg');
+}
+
+.dh-root.dh-dark .dh-bg-scrim {
+  background: linear-gradient(135deg, rgba(3, 9, 6, 0.84) 0%, rgba(6, 16, 11, 0.68) 48%, rgba(3, 10, 7, 0.86) 100%);
+}
+
+.dh-root.dh-dark .dh-sun-glow {
+  opacity: 0.28;
 }
 
 .dh-root.dh-dark .dh-topbar {
@@ -1214,12 +1330,54 @@
 .dh-root.dh-dark .dh-footer-strip {
   background: rgba(5, 13, 9, 0.78);
   border-color: rgba(120, 224, 150, 0.18);
+  color: #f4faf6;
   box-shadow: inset 0 1px 0 rgba(126, 232, 157, 0.08), 0 16px 38px rgba(0, 0, 0, 0.52);
+}
+
+.dh-root.dh-dark .dh-card-title h2,
+.dh-root.dh-dark .dh-glance-row strong,
+.dh-root.dh-dark .dh-scheme-info strong {
+  color: #ffffff;
+}
+
+.dh-root.dh-dark .dh-view-all {
+  color: #82ee9f;
+}
+
+.dh-root.dh-dark .dh-glance-row {
+  border-bottom-color: rgba(255, 255, 255, 0.09);
+}
+
+.dh-root.dh-dark .dh-glance-row-label,
+.dh-root.dh-dark .dh-scheme-info span {
+  color: rgba(220, 238, 226, 0.8);
+}
+
+.dh-root.dh-dark .dh-update-row {
+  border-bottom-color: rgba(255, 255, 255, 0.09);
+  color: #f3faf5;
+}
+
+.dh-root.dh-dark .dh-update-date {
+  color: rgba(215, 232, 220, 0.72);
 }
 
 .dh-root.dh-dark .dh-scheme-card {
   background: rgba(4, 11, 8, 0.86);
   border-color: rgba(120, 224, 150, 0.16);
+  color: #ffffff;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dh-bg-image,
+  .dh-sun-glow,
+  .dh-updates-track,
+  .dh-hero,
+  .dh-stats-bar,
+  .dh-lower-grid,
+  .dh-footer-strip {
+    animation: none !important;
+  }
 }
 
 .dh-root.dh-dark .dh-cta-secondary {

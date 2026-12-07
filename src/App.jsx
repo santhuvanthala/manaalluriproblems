@@ -114,9 +114,21 @@ export default function App() {
   const [session, setSession] = useState(readSession);
   const [selectedTrackId, setSelectedTrackId] = useState('');
   const [preselectedRole, setPreselectedRole] = useState('citizen');
+  const [portalContext, setPortalContext] = useState(() => sessionStorage.getItem('manaPortalContext') || 'citizen');
   const [previewPhoto, setPreviewPhoto] = useState(null);
   const [toast, setToast] = useState('');
   const te = lang === 'te';
+
+  useEffect(() => {
+    let nextCtx = null;
+    if (page === 'mandal-dashboard' || page === 'officer') nextCtx = 'officer';
+    else if (page === 'district-dashboard' || page === 'admin') nextCtx = 'admin';
+    else if (['home', 'dashboard', 'citizen-register', 'register', 'report'].includes(page)) nextCtx = 'citizen';
+    if (nextCtx && nextCtx !== portalContext) {
+      setPortalContext(nextCtx);
+      try { sessionStorage.setItem('manaPortalContext', nextCtx); } catch {}
+    }
+  }, [page, portalContext]);
 
   useEffect(() => {
     if (isAuthRoute) {
@@ -386,6 +398,7 @@ export default function App() {
             <LeftMenuSidebar
               te={te}
               page={page}
+              portalContext={portalContext}
               session={session}
               go={go}
               darkMode={darkMode}
@@ -693,14 +706,13 @@ function CitizenDashboard({ te, go, session, complaints, notifications, markAllR
 
   const kpis = [
     { label: te ? 'నా ఫిర్యాదులు' : 'My Reported Problems', value: shownMine.length, delta: 'History', tone: 'blue', Icon: ClipboardList, target: 'history' },
-    { label: te ? 'మండల నిర్ధారణ' : 'Mandal Verified & Forwarded', value: verifiedCount, delta: 'Forwarded', tone: 'amber', Icon: Forward, target: 'mandal-dashboard' },
-    { label: te ? 'పరిష్కరించబడినవి' : 'Resolved Problems', value: resolvedCount, delta: 'Completed', tone: 'green', Icon: CheckCircle2, target: 'district-dashboard' },
+    { label: te ? 'మండల నిర్ధారణ' : 'Mandal Verified & Forwarded', value: verifiedCount, delta: 'Forwarded', tone: 'amber', Icon: Forward, target: 'history' },
+    { label: te ? 'పరిష్కరించబడినవి' : 'Resolved Problems', value: resolvedCount, delta: 'Completed', tone: 'green', Icon: CheckCircle2, target: 'history' },
     { label: te ? 'జిల్లా మొత్తం డెమో' : 'Total District Reports', value: (2840 + complaints.length).toLocaleString(), delta: '12%', tone: 'orange', Icon: Users, target: 'problems' }
   ];
 
   return (
     <div className="dash-wrap">
-      <WorkflowLevelBar activePage="dashboard" go={go} te={te} />
       <div className="dash-titlebar">
         <div className="dash-heading">
           <span className="dash-title-icon"><User size={22} /></span>
@@ -1044,7 +1056,6 @@ function DistrictOfficerDashboard({ te, go, session, complaints, notifications, 
 
   return (
     <div className="dash-wrap">
-      <WorkflowLevelBar activePage="district-dashboard" go={go} te={te} />
       <div className="dash-titlebar">
         <div className="dash-heading">
           <span className="dash-title-icon"><Landmark size={22} /></span>
@@ -3283,21 +3294,40 @@ function SchemeArt({ id }) {
   );
 }
 
-function LeftMenuSidebar({ te, page, session, go, darkMode, toggleTheme, mobileOpen, setMobileOpen }) {
+function LeftMenuSidebar({ te, page, portalContext = 'citizen', session, go, darkMode, toggleTheme, mobileOpen, setMobileOpen }) {
   const isMandalPage = page === 'mandal-dashboard' || page === 'officer';
+  const isDistrictPage = page === 'district-dashboard' || page === 'admin';
+  const isMandalMode = isMandalPage || (portalContext === 'officer' && page !== 'home');
+  const isDistrictMode = isDistrictPage || (portalContext === 'admin' && page !== 'home');
   const menuItems = [
     { id: 'home', label: te ? 'హోమ్' : 'Home', Icon: HomeIcon, active: page === 'home' },
-    { id: 'dashboard', label: te ? 'పౌరుని డ్యాష్‌బోర్డ్' : 'Citizen Dashboard', Icon: LayoutDashboard, active: page === 'dashboard' },
-    { id: 'citizen-register', label: te ? 'పౌర రిజిస్టర్' : 'Citizen Register', Icon: UserPlus, active: page === 'citizen-register' || page === 'register' },
-    { id: 'mandal-dashboard', label: te ? 'మండల అధికారి' : 'Mandal Officer', Icon: ShieldCheck, active: isMandalPage },
-    { id: 'district-dashboard', label: te ? 'జిల్లా అధికారి' : 'District Officer', Icon: Landmark, active: page === 'district-dashboard' || page === 'admin' },
+    ...(isMandalMode || isDistrictMode
+      ? []
+      : [
+          { id: 'dashboard', label: te ? 'పౌరుని డ్యాష్‌బోర్డ్' : 'Citizen Dashboard', Icon: LayoutDashboard, active: page === 'dashboard' },
+          { id: 'citizen-register', label: te ? 'పౌర రిజిస్టర్' : 'Citizen Register', Icon: UserPlus, active: page === 'citizen-register' || page === 'register' }
+        ]),
+    ...(isMandalMode
+      ? [
+          { id: 'mandal-dashboard', label: te ? 'మండల అధికారి' : 'Mandal Officer', Icon: ShieldCheck, active: isMandalPage }
+        ]
+      : []),
+    ...(isDistrictMode
+      ? [
+          { id: 'district-dashboard', label: te ? 'జిల్లా అధికారి' : 'District Officer', Icon: Landmark, active: isDistrictPage }
+        ]
+      : []),
     { id: 'categories', label: te ? 'సేవలు & వర్గాలు' : 'Services', Icon: Layers, active: page === 'categories' || page === 'problems' },
     { id: 'schemes', label: te ? 'పథకాలు' : 'Schemes', Icon: Landmark, active: page === 'schemes' },
     { id: 'about', label: te ? 'జిల్లా గురించి' : 'District', Icon: Building2, active: page === 'about' },
-    ...(isMandalPage || session?.role === 'officer'
+    ...(isMandalMode || isDistrictMode || session?.role === 'officer'
       ? []
       : [
-          { id: 'report', label: te ? 'సమస్యను నివేదించండి' : 'Grievance / Report', Icon: ClipboardList, active: page === 'report' },
+          { id: 'report', label: te ? 'సమస్యను నివేదించండి' : 'Grievance / Report', Icon: ClipboardList, active: page === 'report' }
+        ]),
+    ...(isDistrictMode
+      ? []
+      : [
           { id: 'history', label: te ? 'నివేదిక చరిత్ర' : 'Report History', Icon: History, active: page === 'history' }
         ]),
     { id: 'track', label: te ? 'ఫిర్యాదు ట్రాక్' : 'Track Complaint', Icon: Search, active: page === 'track' },
@@ -3661,7 +3691,7 @@ function PublicHomePage({
             <div className="glance-stats">
               <div className="glance-stat">
                 <Users size={28} />
-                <strong>16</strong>
+                <strong>11</strong>
                 <span>Mandals</span>
               </div>
               <div className="glance-stat">
@@ -3671,7 +3701,7 @@ function PublicHomePage({
               </div>
               <div className="glance-stat">
                 <HomeIcon size={28} />
-                <strong>672</strong>
+                <strong>2,140</strong>
                 <span>Villages</span>
               </div>
               <div className="glance-stat">
