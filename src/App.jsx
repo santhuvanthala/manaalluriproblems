@@ -16,6 +16,12 @@ import {
   monthlyTrendData, popularSchemesList, quickServicesList, sidebarNav, teluguNav, villages
 } from './data.js';
 import DashboardHome from './DashboardHome.jsx';
+import { usePortalStore } from './store/usePortalStore.js';
+import RoleLoginPortal, { ProtectedRouteGate } from './portals/RoleLoginPortal.jsx';
+import CitizenPortal from './portals/CitizenPortal.jsx';
+import MandalOfficerPortal from './portals/MandalOfficerPortal.jsx';
+import DistrictOfficerPortal from './portals/DistrictOfficerPortal.jsx';
+import SuperAdminPortal from './portals/SuperAdminPortal.jsx';
 
 const KEY = 'manaAlluriComplaints_v2';
 const NOTIF_KEY = 'manaAlluriNotifications_v2';
@@ -101,210 +107,71 @@ function DistrictEmblem() {
 export default function App() {
   const location = useLocation();
   const navigate = useNavigate();
-  const rawPage = location.pathname.split('/')[1] || 'home';
-  const page = rawPage;
-  const isAuthRoute = page === 'login' || page === 'auth';
+  const page = location.pathname.split('/')[1] || 'home';
 
-  const [lang, setLang] = useState(localStorage.getItem('manaLanguage') || 'en');
-  const [darkMode, setDarkMode] = useState(localStorage.getItem('manaTheme') === 'dark');
+  const store = usePortalStore();
+  const {
+    te,
+    setLanguage,
+    darkMode,
+    toggleTheme,
+    fontScale,
+    changeFontScale,
+    session,
+    loginSession,
+    logoutSession,
+    complaints,
+    saveComplaintsList,
+    addCitizenComplaint,
+    appealComplaint,
+    verifyByMandal,
+    updateByMandal,
+    updateByDistrict,
+    notifications,
+    markAllNotificationsRead,
+    officers,
+    saveOfficer,
+    deleteOfficer,
+    citizens,
+    saveCitizenRecord,
+    mandalsList,
+    addMandal,
+    villagesDir,
+    saveVillage,
+    departmentsList,
+    addDepartment,
+    categoriesList,
+    addCategory,
+    toggleCategory,
+    announcements,
+    saveAnnouncement,
+    rolePermissions,
+    togglePermission,
+    activityLogs,
+    systemSettings,
+    updateSystemSettings,
+    resetDemoData,
+    toast,
+    notify
+  } = store;
+
   const [mobileOpen, setMobileOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
-  const [complaints, setComplaints] = useState(readComplaints);
-  const [notifications, setNotifications] = useState(readNotifications);
-  const [session, setSession] = useState(readSession);
   const [selectedTrackId, setSelectedTrackId] = useState('');
-  const [preselectedRole, setPreselectedRole] = useState('citizen');
+  const [preselectedRole, setPreselectedRole] = useState(null);
   const [portalContext, setPortalContext] = useState(() => sessionStorage.getItem('manaPortalContext') || 'citizen');
   const [previewPhoto, setPreviewPhoto] = useState(null);
-  const [toast, setToast] = useState('');
-  const te = lang === 'te';
 
   useEffect(() => {
     let nextCtx = null;
     if (page === 'mandal-dashboard' || page === 'officer') nextCtx = 'officer';
     else if (page === 'district-dashboard' || page === 'admin') nextCtx = 'admin';
-    else if (['home', 'dashboard', 'citizen-register', 'register', 'report'].includes(page)) nextCtx = 'citizen';
+    else if (['home', 'dashboard', 'citizen-dashboard', 'citizen-register', 'register', 'report'].includes(page)) nextCtx = 'citizen';
     if (nextCtx && nextCtx !== portalContext) {
       setPortalContext(nextCtx);
       try { sessionStorage.setItem('manaPortalContext', nextCtx); } catch {}
     }
   }, [page, portalContext]);
-
-  useEffect(() => {
-    if (isAuthRoute) {
-      navigate('/', { replace: true });
-    }
-  }, [isAuthRoute, navigate]);
-
-  const loginSession = (user) => {
-    setSession(user);
-    try { localStorage.setItem(SESSION_KEY, JSON.stringify(user)); } catch {}
-  };
-
-  const logoutSession = () => {
-    setSession(null);
-    try { localStorage.removeItem(SESSION_KEY); } catch {}
-    notify('Signed out of demo session.');
-    navigate('/');
-  };
-
-  const saveComplaintsList = (next) => {
-    setComplaints(next);
-    try { localStorage.setItem(KEY, JSON.stringify(next)); } catch {}
-  };
-
-  const addNotification = (entry) => {
-    const note = { id: `N-${Date.now().toString().slice(-6)}`, time: formatNow(), read: false, ...entry };
-    setNotifications((prev) => {
-      const next = [note, ...prev].slice(0, 25);
-      try { localStorage.setItem(NOTIF_KEY, JSON.stringify(next)); } catch {}
-      return next;
-    });
-  };
-
-  const markAllNotificationsRead = () => {
-    setNotifications((prev) => {
-      const next = prev.map((n) => (!session || n.role === session.role || n.role === 'all' ? { ...n, read: true } : n));
-      try { localStorage.setItem(NOTIF_KEY, JSON.stringify(next)); } catch {}
-      return next;
-    });
-  };
-
-  const addCitizenComplaint = (item) => {
-    const next = [item, ...complaints];
-    saveComplaintsList(next);
-    addNotification({
-      role: 'officer',
-      mandal: item.mandal,
-      complaintId: item.id,
-      title: `New village problem in ${item.mandal.split(' (')[0]}`,
-      message: `${item.name} reported "${item.title}" in ${item.village}.`
-    });
-  };
-
-  const verifyByMandal = (id, isGenuine, remark) => {
-    const officerName = session?.name || 'Mandal Officer';
-    const nowLabel = formatNow();
-    let targetItem = null;
-    const next = complaints.map((c) => {
-      if (c.id !== id) return c;
-      const updated = {
-        ...c,
-        mandalStatus: isGenuine ? 'Genuine' : 'Not Genuine',
-        forwardedToDistrict: isGenuine,
-        mandalVerifiedBy: `${officerName} (Mandal Officer)`,
-        mandalVerifiedAt: nowLabel,
-        mandalRemarks: remark?.trim() || (isGenuine ? 'Verified genuine on mandal review.' : 'Marked not genuine during mandal check.'),
-        status: isGenuine ? 'Forwarded to District' : 'Rejected',
-        districtDecision: isGenuine ? 'Pending' : 'Closed at Mandal',
-        remarks: isGenuine
-          ? 'Confirmed genuine by Mandal Officer and automatically forwarded to District Officer.'
-          : 'Marked Not Genuine by Mandal Officer.',
-        timeline: [
-          ...(c.timeline || []),
-          {
-            stage: isGenuine ? 'Mandal Officer Verified (Genuine)' : 'Mandal Officer Check (Not Genuine)',
-            by: officerName,
-            at: nowLabel,
-            note: isGenuine
-              ? `Automatically forwarded to District Officer${remark?.trim() ? ` · ${remark.trim()}` : ''}`
-              : (remark?.trim() || 'Closed at mandal verification stage')
-          }
-        ]
-      };
-      targetItem = updated;
-      return updated;
-    });
-    saveComplaintsList(next);
-    if (targetItem) {
-      if (isGenuine) {
-        addNotification({
-          role: 'admin',
-          mandal: targetItem.mandal,
-          complaintId: targetItem.id,
-          title: `Forwarded from ${targetItem.mandal.split(' (')[0]}`,
-          message: `${officerName} confirmed ${targetItem.id} (${targetItem.title}) as Genuine.`
-        });
-        addNotification({
-          role: 'citizen',
-          mandal: targetItem.mandal,
-          complaintId: targetItem.id,
-          title: `Report ${targetItem.id} verified & forwarded`,
-          message: `Mandal Officer confirmed "${targetItem.title}" and forwarded it to District Officer.`
-        });
-        notify(`Confirmed genuine & automatically forwarded ${id} to District Officer.`);
-      } else {
-        addNotification({
-          role: 'citizen',
-          mandal: targetItem.mandal,
-          complaintId: targetItem.id,
-          title: `Report ${targetItem.id} marked Not Genuine`,
-          message: `${officerName} closed "${targetItem.title}" at Mandal verification.`
-        });
-        notify(`Marked ${id} as Not Genuine.`);
-      }
-    }
-  };
-
-  const updateByDistrict = (id, { decision, department, status, remark }) => {
-    const officerName = session?.name || 'District Officer';
-    const nowLabel = formatNow();
-    let targetItem = null;
-    const next = complaints.map((c) => {
-      if (c.id !== id) return c;
-      const nextStatus = status || (decision === 'Rejected' ? 'Rejected' : department ? 'Department Assigned' : 'Approved');
-      const nextDept = department !== undefined ? department : c.assignedDepartment;
-      const noteText = [
-        decision ? `Decision: ${decision}` : '',
-        nextDept ? `Dept: ${nextDept}` : '',
-        remark?.trim() || ''
-      ].filter(Boolean).join(' · ');
-
-      const updated = {
-        ...c,
-        districtDecision: decision || c.districtDecision,
-        assignedDepartment: nextDept,
-        status: nextStatus,
-        remarks: remark?.trim() || c.remarks || `Updated to ${nextStatus} by District Officer.`,
-        timeline: [
-          ...(c.timeline || []),
-          {
-            stage: `District Officer · ${nextStatus}`,
-            by: officerName,
-            at: nowLabel,
-            note: noteText || 'Status updated by District Officer'
-          }
-        ]
-      };
-      targetItem = updated;
-      return updated;
-    });
-    saveComplaintsList(next);
-    if (targetItem) {
-      addNotification({
-        role: 'citizen',
-        mandal: targetItem.mandal,
-        complaintId: targetItem.id,
-        title: `${targetItem.id}: ${targetItem.status}`,
-        message: `${targetItem.title}${targetItem.assignedDepartment ? ` · Dept: ${targetItem.assignedDepartment}` : ''}`
-      });
-      addNotification({
-        role: 'officer',
-        mandal: targetItem.mandal,
-        complaintId: targetItem.id,
-        title: `District Officer updated ${targetItem.id}`,
-        message: `Status set to ${targetItem.status}${targetItem.assignedDepartment ? ` (${targetItem.assignedDepartment})` : ''}.`
-      });
-      notify(`District Officer updated ${id} → ${targetItem.status}`);
-    }
-  };
-
-  const resetDemoData = () => {
-    saveComplaintsList(demoComplaints);
-    setNotifications(initialNotifications);
-    try { localStorage.setItem(NOTIF_KEY, JSON.stringify(initialNotifications)); } catch {}
-    notify('Demo complaints and notifications reset.');
-  };
 
   const roleNotifications = notifications.filter((n) => {
     if (!session) return true;
@@ -312,133 +179,31 @@ export default function App() {
     if (session.role === 'officer') {
       return n.role === 'officer' && (!session.mandal || !n.mandal || n.mandal === session.mandal);
     }
+    if (session.role === 'superadmin') return true;
     return n.role === session.role;
   });
   const unreadCount = roleNotifications.filter((n) => !n.read).length;
 
   const go = (p, opts) => {
     if (opts?.trackId) setSelectedTrackId(opts.trackId);
-    if (opts?.role) setPreselectedRole(opts.role);
+    if (opts && 'role' in opts) setPreselectedRole(opts.role);
+    else if (p === 'login' || p === 'auth' || p === 'portal-login') setPreselectedRole(null);
     navigate('/' + (p === 'home' ? '' : p));
     setMobileOpen(false);
     setNotifOpen(false);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  const setLanguage = (value) => {
-    setLang(value);
-    localStorage.setItem('manaLanguage', value);
+  const handleLogout = () => {
+    logoutSession();
+    navigate('/');
   };
 
-  const toggleTheme = () => {
-    setDarkMode((current) => {
-      const next = !current;
-      localStorage.setItem('manaTheme', next ? 'dark' : 'light');
-      return next;
-    });
-  };
+  const refresh = () => notify('Local demo records refreshed.');
 
-  const refresh = () => setComplaints(readComplaints());
-  const notify = (s) => { setToast(s); setTimeout(() => setToast(''), 3000); };
-
-  if (page === 'home') {
-    return (
-      <div className={darkMode ? 'portal-layout theme-dark' : 'portal-layout'}>
-        <DashboardHome
-          te={te}
-          darkMode={darkMode}
-          toggleTheme={toggleTheme}
-          setLanguage={setLanguage}
-          session={session}
-          onLogout={logoutSession}
-          go={go}
-          notifications={roleNotifications}
-          unreadCount={unreadCount}
-          notifOpen={notifOpen}
-          setNotifOpen={setNotifOpen}
-          markAllNotificationsRead={markAllNotificationsRead}
-          complaints={complaints}
-          notify={notify}
-          DistrictEmblem={DistrictEmblem}
-        />
-        {toast && <div className="toast"><Check size={17} />{toast}</div>}
-      </div>
-    );
-  }
-
-  if (isAuthRoute) {
-    return null;
-  }
-
-  const hideSidebar = page === 'citizen-register' || page === 'register';
-
-  return (
+  const wrapWithOverlays = (content) => (
     <div className={darkMode ? 'portal-layout theme-dark' : 'portal-layout'}>
-      <div className="unified-shell">
-        <PortalHeader
-          te={te}
-          page={page}
-          darkMode={darkMode}
-          toggleTheme={toggleTheme}
-          setLanguage={setLanguage}
-          session={session}
-          onLogout={logoutSession}
-          go={go}
-          notifications={roleNotifications}
-          unreadCount={unreadCount}
-          notifOpen={notifOpen}
-          setNotifOpen={setNotifOpen}
-          markAllNotificationsRead={markAllNotificationsRead}
-          mobileOpen={mobileOpen}
-          setMobileOpen={hideSidebar ? undefined : setMobileOpen}
-        />
-
-        <div className="unified-body">
-          {!hideSidebar && (
-            <LeftMenuSidebar
-              te={te}
-              page={page}
-              portalContext={portalContext}
-              session={session}
-              go={go}
-              darkMode={darkMode}
-              toggleTheme={toggleTheme}
-              mobileOpen={mobileOpen}
-              setMobileOpen={setMobileOpen}
-            />
-          )}
-
-          <div className="unified-content-col">
-            <main className="unified-main">
-              <div className="unified-stage-wrap">
-                <Page
-                  page={page}
-                  te={te}
-                  go={go}
-                  complaints={complaints}
-                  notifications={roleNotifications}
-                  markAllNotificationsRead={markAllNotificationsRead}
-                  addCitizenComplaint={addCitizenComplaint}
-                  verifyByMandal={verifyByMandal}
-                  updateByDistrict={updateByDistrict}
-                  saveComplaintsList={saveComplaintsList}
-                  resetDemoData={resetDemoData}
-                  onPreviewPhoto={setPreviewPhoto}
-                  refresh={refresh}
-                  notify={notify}
-                  selectedTrackId={selectedTrackId}
-                  session={session}
-                  onLogin={loginSession}
-                  onLogout={logoutSession}
-                />
-              </div>
-            </main>
-
-            <WaveFooter go={go} session={session} />
-          </div>
-        </div>
-      </div>
-
+      {content}
       {previewPhoto && (
         <div className="photo-modal" onClick={() => setPreviewPhoto(null)} role="dialog" aria-label="Submitted photo preview">
           <div className="photo-modal-box" onClick={(e) => e.stopPropagation()}>
@@ -451,8 +216,304 @@ export default function App() {
           </div>
         </div>
       )}
-
       {toast && <div className="toast"><Check size={17} />{toast}</div>}
+    </div>
+  );
+
+  // 1. Homepage
+  if (page === 'home') {
+    return wrapWithOverlays(
+      <DashboardHome
+        te={te}
+        darkMode={darkMode}
+        toggleTheme={toggleTheme}
+        setLanguage={setLanguage}
+        fontScale={fontScale}
+        changeFontScale={changeFontScale}
+        session={session}
+        onLogout={handleLogout}
+        go={go}
+        notifications={roleNotifications}
+        unreadCount={unreadCount}
+        notifOpen={notifOpen}
+        setNotifOpen={setNotifOpen}
+        markAllNotificationsRead={markAllNotificationsRead}
+        complaints={complaints}
+        announcements={announcements}
+        systemSettings={systemSettings}
+        notify={notify}
+        DistrictEmblem={DistrictEmblem}
+      />
+    );
+  }
+
+  // 2. 4-Role Login Selection & Separate Forms
+  if (page === 'login' || page === 'auth' || page === 'portal-login') {
+    return wrapWithOverlays(
+      <RoleLoginPortal
+        te={te}
+        go={go}
+        session={session}
+        onLogin={loginSession}
+        onLogout={handleLogout}
+        notify={notify}
+        mandalsList={mandalsList}
+        officers={officers}
+        initialRole={preselectedRole}
+      />
+    );
+  }
+
+  // 3. Separate Citizen Dashboard (Protected Route Simulation)
+  if (page === 'citizen-dashboard' || page === 'dashboard') {
+    const allowed = session && (session.role === 'citizen' || session.role === 'superadmin');
+    return wrapWithOverlays(
+      allowed ? (
+        <CitizenPortal
+          te={te}
+          session={session}
+          onLogout={handleLogout}
+          go={go}
+          darkMode={darkMode}
+          toggleTheme={toggleTheme}
+          setLanguage={setLanguage}
+          fontScale={fontScale}
+          changeFontScale={changeFontScale}
+          complaints={complaints}
+          addCitizenComplaint={addCitizenComplaint}
+          appealComplaint={appealComplaint}
+          notifications={roleNotifications}
+          markAllNotificationsRead={markAllNotificationsRead}
+          mandalsList={mandalsList}
+          villagesDir={villagesDir}
+          categoriesList={categoriesList}
+          onPreviewPhoto={setPreviewPhoto}
+          notify={notify}
+          DistrictEmblem={DistrictEmblem}
+          initialTrackId={selectedTrackId}
+        />
+      ) : (
+        <ProtectedRouteGate
+          requiredRole="citizen"
+          session={session}
+          go={go}
+          onLogin={loginSession}
+          mandalsList={mandalsList}
+          notify={notify}
+          te={te}
+        />
+      )
+    );
+  }
+
+  // 4. Separate Mandal Officer Dashboard (Protected Route Simulation)
+  if (page === 'mandal-dashboard' || page === 'officer') {
+    const allowed = session && (session.role === 'officer' || session.role === 'superadmin');
+    return wrapWithOverlays(
+      allowed ? (
+        <MandalOfficerPortal
+          te={te}
+          session={session}
+          onLogout={handleLogout}
+          go={go}
+          darkMode={darkMode}
+          toggleTheme={toggleTheme}
+          setLanguage={setLanguage}
+          fontScale={fontScale}
+          changeFontScale={changeFontScale}
+          complaints={complaints}
+          verifyByMandal={verifyByMandal}
+          updateByMandal={updateByMandal}
+          notifications={roleNotifications}
+          markAllNotificationsRead={markAllNotificationsRead}
+          mandalsList={mandalsList}
+          departmentsList={departmentsList}
+          categoriesList={categoriesList}
+          onPreviewPhoto={setPreviewPhoto}
+          resetDemoData={resetDemoData}
+          notify={notify}
+          DistrictEmblem={DistrictEmblem}
+        />
+      ) : (
+        <ProtectedRouteGate
+          requiredRole="officer"
+          session={session}
+          go={go}
+          onLogin={loginSession}
+          mandalsList={mandalsList}
+          notify={notify}
+          te={te}
+        />
+      )
+    );
+  }
+
+  // 5. Separate District Officer Dashboard (Protected Route Simulation)
+  if (page === 'district-dashboard' || page === 'admin') {
+    const allowed = session && (session.role === 'admin' || session.role === 'superadmin');
+    return wrapWithOverlays(
+      allowed ? (
+        <DistrictOfficerPortal
+          te={te}
+          session={session}
+          onLogout={handleLogout}
+          go={go}
+          darkMode={darkMode}
+          toggleTheme={toggleTheme}
+          setLanguage={setLanguage}
+          fontScale={fontScale}
+          changeFontScale={changeFontScale}
+          complaints={complaints}
+          updateByDistrict={updateByDistrict}
+          notifications={roleNotifications}
+          markAllNotificationsRead={markAllNotificationsRead}
+          mandalsList={mandalsList}
+          departmentsList={departmentsList}
+          officers={officers}
+          activityLogs={activityLogs}
+          onPreviewPhoto={setPreviewPhoto}
+          resetDemoData={resetDemoData}
+          notify={notify}
+          DistrictEmblem={DistrictEmblem}
+        />
+      ) : (
+        <ProtectedRouteGate
+          requiredRole="admin"
+          session={session}
+          go={go}
+          onLogin={loginSession}
+          mandalsList={mandalsList}
+          notify={notify}
+          te={te}
+        />
+      )
+    );
+  }
+
+  // 6. Separate Super Admin Dashboard (Protected Route Simulation)
+  if (page === 'super-admin' || page === 'super-admin-dashboard') {
+    const allowed = session && session.role === 'superadmin';
+    return wrapWithOverlays(
+      allowed ? (
+        <SuperAdminPortal
+          te={te}
+          session={session}
+          onLogout={handleLogout}
+          go={go}
+          darkMode={darkMode}
+          toggleTheme={toggleTheme}
+          setLanguage={setLanguage}
+          fontScale={fontScale}
+          changeFontScale={changeFontScale}
+          complaints={complaints}
+          saveComplaintsList={saveComplaintsList}
+          notifications={roleNotifications}
+          markAllNotificationsRead={markAllNotificationsRead}
+          officers={officers}
+          saveOfficer={saveOfficer}
+          deleteOfficer={deleteOfficer}
+          citizens={citizens}
+          saveCitizenRecord={saveCitizenRecord}
+          mandalsList={mandalsList}
+          addMandal={addMandal}
+          villagesDir={villagesDir}
+          saveVillage={saveVillage}
+          departmentsList={departmentsList}
+          addDepartment={addDepartment}
+          categoriesList={categoriesList}
+          addCategory={addCategory}
+          toggleCategory={toggleCategory}
+          announcements={announcements}
+          saveAnnouncement={saveAnnouncement}
+          rolePermissions={rolePermissions}
+          togglePermission={togglePermission}
+          activityLogs={activityLogs}
+          systemSettings={systemSettings}
+          updateSystemSettings={updateSystemSettings}
+          resetDemoData={resetDemoData}
+          notify={notify}
+          DistrictEmblem={DistrictEmblem}
+        />
+      ) : (
+        <ProtectedRouteGate
+          requiredRole="superadmin"
+          session={session}
+          go={go}
+          onLogin={loginSession}
+          mandalsList={mandalsList}
+          notify={notify}
+          te={te}
+        />
+      )
+    );
+  }
+
+  const hideSidebar = page === 'citizen-register' || page === 'register';
+
+  return wrapWithOverlays(
+    <div className="unified-shell">
+      <PortalHeader
+        te={te}
+        page={page}
+        darkMode={darkMode}
+        toggleTheme={toggleTheme}
+        setLanguage={setLanguage}
+        session={session}
+        onLogout={handleLogout}
+        go={go}
+        notifications={roleNotifications}
+        unreadCount={unreadCount}
+        notifOpen={notifOpen}
+        setNotifOpen={setNotifOpen}
+        markAllNotificationsRead={markAllNotificationsRead}
+        mobileOpen={mobileOpen}
+        setMobileOpen={hideSidebar ? undefined : setMobileOpen}
+      />
+
+      <div className="unified-body">
+        {!hideSidebar && (
+          <LeftMenuSidebar
+            te={te}
+            page={page}
+            portalContext={portalContext}
+            session={session}
+            go={go}
+            darkMode={darkMode}
+            toggleTheme={toggleTheme}
+            mobileOpen={mobileOpen}
+            setMobileOpen={setMobileOpen}
+          />
+        )}
+
+        <div className="unified-content-col">
+          <main className="unified-main">
+            <div className="unified-stage-wrap">
+              <Page
+                page={page}
+                te={te}
+                go={go}
+                complaints={complaints}
+                notifications={roleNotifications}
+                markAllNotificationsRead={markAllNotificationsRead}
+                addCitizenComplaint={addCitizenComplaint}
+                verifyByMandal={verifyByMandal}
+                updateByDistrict={updateByDistrict}
+                saveComplaintsList={saveComplaintsList}
+                resetDemoData={resetDemoData}
+                onPreviewPhoto={setPreviewPhoto}
+                refresh={refresh}
+                notify={notify}
+                selectedTrackId={selectedTrackId}
+                session={session}
+                onLogin={loginSession}
+                onLogout={handleLogout}
+              />
+            </div>
+          </main>
+
+          <WaveFooter go={go} session={session} />
+        </div>
+      </div>
     </div>
   );
 }
@@ -2352,10 +2413,33 @@ function Track({ te, complaints, initialId, onPreviewPhoto }) {
 
             <div className="track-details">
               <div><small>CITIZEN</small><strong>{item.name} ({item.mobile})</strong></div>
+              <div><small>ASSIGNED OFFICER</small><strong>{item.assignedOfficer || 'Mandal Officer'}</strong></div>
               <div><small>MANDAL VERIFICATION</small><strong>{item.mandalStatus || 'Pending'}{item.forwardedToDistrict ? ' · Forwarded' : ''}</strong></div>
               <div><small>ASSIGNED DEPARTMENT</small><strong>{item.assignedDepartment || 'Not assigned yet'}</strong></div>
               <div><small>DESCRIPTION</small><strong>{item.description}</strong></div>
             </div>
+
+            {item.rejectionReason && (
+              <div className="pd-reject-box" style={{ marginTop: 12 }}>
+                <strong>Rejection Reason:</strong> <span>{item.rejectionReason}</span>
+              </div>
+            )}
+
+            {item.resolutionProof && (
+              <div className="pd-proof-box" style={{ marginTop: 12 }}>
+                <button
+                  className="wf-photo-box"
+                  onClick={() => onPreviewPhoto?.({ src: item.resolutionProof.photo, title: `Resolution Proof · ${item.id}`, caption: item.resolutionProof.note })}
+                >
+                  <img src={item.resolutionProof.photo} alt="Resolution proof" />
+                </button>
+                <div>
+                  <span className="eyebrow">RESOLUTION PROOF</span>
+                  <strong>{item.resolutionProof.note}</strong>
+                  <small>{item.resolutionProof.uploadedBy} · {item.resolutionProof.uploadedAt}</small>
+                </div>
+              </div>
+            )}
 
             {item.photo && (
               <div className="track-photo-row">
@@ -2575,6 +2659,7 @@ function CitizenRegisterPage({ te, go, session, onLogin, onLogout, notify }) {
   const [mode, setMode] = useState('register');
   const [showPass, setShowPass] = useState(false);
   const [errors, setErrors] = useState({});
+  const [successMessage, setSuccessMessage] = useState('');
   const [registeredUsers, setRegisteredUsers] = useState(() => readUsers().filter((u) => u.role === 'citizen'));
   const [loginForm, setLoginForm] = useState({ identifier: '', password: '' });
   const [regForm, setRegForm] = useState({
@@ -2589,6 +2674,7 @@ function CitizenRegisterPage({ te, go, session, onLogin, onLogout, notify }) {
 
   const handleCitizenLogin = (e) => {
     e.preventDefault();
+    setSuccessMessage('');
     const er = {};
     if (!loginForm.identifier.trim()) er.identifier = 'Enter registered email or mobile number';
     if (!loginForm.password.trim()) er.password = 'Enter password';
@@ -2639,6 +2725,7 @@ function CitizenRegisterPage({ te, go, session, onLogin, onLogout, notify }) {
 
   const handleRegister = (e) => {
     e.preventDefault();
+    setSuccessMessage('');
     const er = {};
     if (!regForm.name.trim()) er.name = 'Enter citizen full name';
     if (!/^[0-9+\s-]{10,15}$/.test(regForm.mobile.trim())) er.mobile = 'Enter a valid 10-digit mobile number';
@@ -2669,9 +2756,11 @@ function CitizenRegisterPage({ te, go, session, onLogin, onLogout, notify }) {
     const nextUsers = [newUser, ...users];
     try { localStorage.setItem(USERS_KEY, JSON.stringify(nextUsers)); } catch {}
     setRegisteredUsers(nextUsers.filter((u) => u.role === 'citizen'));
-    onLogin(newUser);
-    notify(`Citizen registered: ${newUser.name}`);
-    go('dashboard');
+    setLoginForm({ identifier: newUser.email, password: '' });
+    setErrors({});
+    setSuccessMessage(`Registration complete for ${newUser.name}. Sign in with your email or mobile number.`);
+    setMode('login');
+    notify(`Citizen registered: ${newUser.name}. Please sign in.`);
   };
 
   return (
@@ -2688,14 +2777,14 @@ function CitizenRegisterPage({ te, go, session, onLogin, onLogout, notify }) {
             <button
               type="button"
               className={mode === 'register' ? 'auth-tab active' : 'auth-tab'}
-              onClick={() => { setMode('register'); setErrors({}); }}
+              onClick={() => { setMode('register'); setErrors({}); setSuccessMessage(''); }}
             >
               <UserPlus size={17} /> {te ? 'పౌర రిజిస్టర్' : 'Citizen Register'}
             </button>
             <button
               type="button"
               className={mode === 'login' ? 'auth-tab active' : 'auth-tab'}
-              onClick={() => { setMode('login'); setErrors({}); }}
+              onClick={() => { setMode('login'); setErrors({}); setSuccessMessage(''); }}
             >
               <LogIn size={17} /> {te ? 'పౌర లాగిన్' : 'Citizen Login'}
             </button>
@@ -2778,6 +2867,12 @@ function CitizenRegisterPage({ te, go, session, onLogin, onLogout, notify }) {
             </>
           ) : (
             <>
+              {successMessage && (
+                <div className="notice success" role="status" style={{ marginBottom: 0 }}>
+                  <CheckCircle2 size={17} />
+                  <span>{successMessage}</span>
+                </div>
+              )}
               <div className="notice" style={{ marginBottom: 0 }}>
                 <LogIn size={17} />
                 <span><strong>Citizen Login</strong> · Sign in with your registered email or mobile number.</span>
@@ -3301,10 +3396,11 @@ function LeftMenuSidebar({ te, page, portalContext = 'citizen', session, go, dar
   const isDistrictMode = isDistrictPage || (portalContext === 'admin' && page !== 'home');
   const menuItems = [
     { id: 'home', label: te ? 'హోమ్' : 'Home', Icon: HomeIcon, active: page === 'home' },
+    { id: 'login', label: te ? '4-పాత్రల లాగిన్' : '4-Role Portal Login', Icon: LogIn, active: page === 'login' || page === 'auth' },
     ...(isMandalMode || isDistrictMode
       ? []
       : [
-          { id: 'dashboard', label: te ? 'పౌరుని డ్యాష్‌బోర్డ్' : 'Citizen Dashboard', Icon: LayoutDashboard, active: page === 'dashboard' },
+          { id: 'citizen-dashboard', label: te ? 'పౌరుని డ్యాష్‌బోర్డ్' : 'Citizen Dashboard', Icon: LayoutDashboard, active: page === 'dashboard' || page === 'citizen-dashboard' },
           { id: 'citizen-register', label: te ? 'పౌర రిజిస్టర్' : 'Citizen Register', Icon: UserPlus, active: page === 'citizen-register' || page === 'register' }
         ]),
     ...(isMandalMode
@@ -3317,6 +3413,7 @@ function LeftMenuSidebar({ te, page, portalContext = 'citizen', session, go, dar
           { id: 'district-dashboard', label: te ? 'జిల్లా అధికారి' : 'District Officer', Icon: Landmark, active: isDistrictPage }
         ]
       : []),
+    { id: 'super-admin', label: te ? 'సూపర్ అడ్మిన్' : 'Super Admin', Icon: ShieldCheck, active: page === 'super-admin' },
     { id: 'categories', label: te ? 'సేవలు & వర్గాలు' : 'Services', Icon: Layers, active: page === 'categories' || page === 'problems' },
     { id: 'schemes', label: te ? 'పథకాలు' : 'Schemes', Icon: Landmark, active: page === 'schemes' },
     { id: 'about', label: te ? 'జిల్లా గురించి' : 'District', Icon: Building2, active: page === 'about' },
@@ -3490,17 +3587,43 @@ function PortalHeader({
               </div>
             )}
 
-            {session && (
+            {session ? (
               <div className="nav-user-cluster">
-                <button className="nav-user-pill" onClick={() => go('dashboard')} title="Open your dashboard">
+                <button
+                  className="nav-user-pill"
+                  onClick={() =>
+                    go(
+                      session.role === 'superadmin'
+                        ? 'super-admin'
+                        : session.role === 'admin'
+                        ? 'district-dashboard'
+                        : session.role === 'officer'
+                        ? 'mandal-dashboard'
+                        : 'citizen-dashboard'
+                    )
+                  }
+                  title="Open your dashboard"
+                >
                   <span className={`role-dot ${session.role}`} />
                   <span>{session.name.split(' ')[0]}</span>
-                  <small>{session.role === 'officer' ? 'Mandal' : session.role === 'admin' ? 'District' : 'Citizen'}</small>
+                  <small>
+                    {session.role === 'superadmin'
+                      ? 'Super Admin'
+                      : session.role === 'officer'
+                      ? 'Mandal'
+                      : session.role === 'admin'
+                      ? 'District'
+                      : 'Citizen'}
+                  </small>
                 </button>
                 <button className="nav-icon-btn" onClick={onLogout} title="Logout" aria-label="Logout">
                   <LogOut size={17} />
                 </button>
               </div>
+            ) : (
+              <button className="nav-login-btn" onClick={() => go('login')}>
+                <LogIn size={15} /> <span>Portal Login</span>
+              </button>
             )}
           </div>
         </div>
@@ -3528,10 +3651,12 @@ function WaveFooter({ go, session }) {
           <button onClick={() => go('about')}>Privacy Policy</button>
           <button onClick={() => go('schemes')}>Terms &amp; Conditions</button>
           <button onClick={() => go('contact')}>Feedback</button>
-          <button onClick={() => go('dashboard')}>Citizen Dashboard</button>
+          <button onClick={() => go('login')}>4-Role Login</button>
+          <button onClick={() => go('citizen-dashboard')}>Citizen Portal</button>
           <button onClick={() => go('citizen-register')}>Citizen Register</button>
           <button onClick={() => go('mandal-dashboard')}>Mandal Officer</button>
           <button onClick={() => go('district-dashboard')}>District Officer</button>
+          <button onClick={() => go('super-admin')}>Super Admin</button>
         </div>
 
         <div className="wave-footer-social">

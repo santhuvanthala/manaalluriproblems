@@ -580,16 +580,20 @@
   min-height: calc(100vh - 68px);
   margin: 0 auto;
   min-width: 0;
-  padding: 28px 32px 24px;
+  padding: 16px 32px 24px;
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
+  justify-content: flex-start;
   gap: 20px;
 }
 
 /* Hero Section */
 .dh-hero {
-  padding: 10px 2px 6px;
+  padding: 6px 12px 4px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
 }
 
 .dh-hero h1 {
@@ -604,7 +608,7 @@
 }
 
 .dh-hero p {
-  margin: 8px 0 18px;
+  margin: 8px 0 16px;
   font-size: 15.5px;
   color: rgba(250, 253, 251, 0.96);
   text-shadow: 0 2px 14px rgba(0, 0, 0, 0.52);
@@ -613,6 +617,7 @@
 .dh-hero-actions {
   display: flex;
   flex-wrap: wrap;
+  justify-content: center;
   gap: 12px;
 }
 
@@ -1395,4 +1400,203 @@
   .dh-theme-btn span {
     display: none;
   }
+}
+
+/* Color-forward public district landing page treatments */
+.dh-hero-highlight {
+  color: #ffd84a;
+}
+
+.dh-main { max-width: 1600px; }
+
+.dh-topbar {
+  min-height: 78px;
+  height: auto;
+  background: linear-gradient(105deg, rgba(5, 29, 67, 0.94), rgba(7, 50, 81, 0.9));
+}
+
+.dh-brand-copy strong {
+  font-size: 21px;
+  letter-spacing: 0.015em;
+}
+
+.dh-brand-copy span {
+  max-width: 390px;
+  font-size: 11px;
+}
+
+.dh-subnav {
+  background: rgba(0, 49, 39, 0.94);
+}
+
+.dh-lower-grid > .dh-glass-card:nth-child(2) .dh-card-head {
+  margin: -16px -17px 0;
+  padding: 12px 17px;
+  background: linear-gradient(110deg, #55228f, #7626a4);
+  border-radius: 11px 11px 0 0;
+}
+
+.dh-lower-grid > .dh-glass-card:nth-child(2) .dh-card-title h2,
+.dh-lower-grid > .dh-glass-card:nth-child(2) .dh-view-all {
+  color: #ffffff;
+}
+
+.dh-stats-bar {
+  gap: 12px;
+  overflow: visible;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+.dh-stat-cell,
+.dh-stat-cell:last-child {
+  min-width: 0;
+  min-height: 96px;
+  justify-content: flex-start;
+  padding: 18px 16px;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  border-radius: 16px;
+  box-shadow: 0 12px 24px rgba(5, 20, 14, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+  transition: transform 180ms ease, box-shadow 180ms ease;
+}
+
+.dh-stat-cell:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 17px 30px rgba(5, 20, 14, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.24);
+}
+
+.dh-stat-cell:nth-child(1) { background: linear-gradient(135deg, #159447, #006b35); }
+.dh-stat-cell:nth-child(2) { background: linear-gradient(135deg, #1485ed, #0754a8); }
+.dh-stat-cell:nth-child(3) { background: linear-gradient(135deg, #ff9a27, #e35a12); }
+.dh-stat-cell:nth-child(4) { background: linear-gradient(135deg, #8c43df, #5b20ae); }
+.dh-stat-cell:nth-child(5) { background: linear-gradient(135deg, #0fc4c5, #087e9d); }
+
+.dh-stat-icon {
+  width: 42px;
+  height: 42px;
+  border-radius: 13px;
+  background: rgba(255, 255, 255, 0.17);
+}
+
+.dh-stat-text span { color: rgba(255, 255, 255, 0.88); }
+.dh-stat-text strong { font-size: clamp(19px, 1.6vw, 24px); }
+
+.dh-quick-services-section {
+  padding: 18px;
+  border: 1px solid rgba(165, 238, 185, 0.22);
+  border-radius: 18px;
+  background: linear-gradient(135deg, rgba(0, 73, 39, 0.94), rgba(0, 45, 29, 0.96));
+  box-shadow: 0 16px 36px rgba(3, 19, 11, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+.dh-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.dh-section-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 18px;
+}
+
+.dh-section-title svg { color: #ffd84a; }
+
+.dh-services-grid-6 {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.dh-service-card {
+  min-height: 112px;
+  border-radius: 14px;
+  padding: 14px 12px;
+}
+
+.dh-service-icon {
+  width: 42px;
+  height: 42px;
+  border-radius: 13px;
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.dh-root.dh-dark .dh-stats-bar {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+
+.dh-root.dh-dark .dh-quick-services-section {
+  background: linear-gradient(135deg, rgba(0, 52, 31, 0.98), rgba(2, 30, 21, 0.98));
+}
+
+.dh-footer-strip {
+  grid-template-columns: 1.05fr 1.05fr 1.35fr 0.95fr 0.65fr;
+  padding: 14px 16px;
+  gap: 12px;
+}
+
+.dh-weather-footer .dh-footer-icon-ring.weather {
+  color: #ffd54f;
+  background: rgba(255, 213, 79, 0.15);
+  border-color: rgba(255, 213, 79, 0.38);
+}
+
+.dh-weather-footer .dh-footer-copy h3 { font-size: 13px; }
+.dh-weather-footer .dh-footer-copy p { font-size: 10.5px; }
+.dh-weather-footer .dh-footer-copy small { color: #f5cf67; font-size: 10px; }
+
+.dh-footer-nic {
+  justify-content: center;
+  text-align: center;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.dh-footer-nic span { color: rgba(224, 238, 228, 0.8); font-size: 10px; }
+.dh-footer-nic strong { color: #ffffff; font-size: 27px; letter-spacing: 0.08em; }
+
+.dh-copyright {
+  color: rgba(238, 248, 241, 0.78);
+  font-size: 11px;
+  padding: 0 4px 8px;
+}
+
+@media (max-width: 960px) {
+  .dh-stats-bar { gap: 10px; }
+  .dh-stat-cell,
+  .dh-stat-cell:last-child {
+    border: 1px solid rgba(255, 255, 255, 0.3);
+    border-radius: 14px;
+    margin: 0;
+  }
+  .dh-services-grid-6 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .dh-footer-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .dh-footer-col + .dh-footer-col { border-left: 0; padding-left: 0; }
+}
+
+@media (max-width: 640px) {
+  .dh-quick-services-section { padding: 14px; }
+  .dh-section-title { font-size: 16px; }
+  .dh-services-grid-6 { grid-template-columns: 1fr; }
+  .dh-footer-strip { grid-template-columns: 1fr; }
+  .dh-footer-col + .dh-footer-col { border-top: 1px solid rgba(255, 255, 255, 0.12); padding-top: 12px; }
+}
+
+@media (min-width: 961px) and (max-width: 1220px) {
+  .dh-services-grid-6 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .dh-footer-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dh-stat-cell { transition: none; }
+  .dh-stat-cell:hover { transform: none; }
 }

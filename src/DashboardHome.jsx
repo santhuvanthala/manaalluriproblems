@@ -3,27 +3,37 @@ import {
   ArrowRight,
   Bell,
   Building2,
+  Bus,
   CheckCircle2,
   ChevronDown,
+  ClipboardList,
+  CloudSun,
   Eye,
   FileCheck2,
   Globe2,
   Home as HomeIcon,
   Landmark,
+  Layers,
+  LogIn,
   Map as MapIcon,
   Megaphone,
+  Menu,
+  MessageCircle,
   Moon,
   Search,
   ShieldCheck,
   Smartphone,
   Sun,
-  UserPlus,
-  Users
+  User,
+  Users,
+  X,
+  Zap
 } from 'lucide-react';
+import { weatherDemo } from './data.js';
 
 function AlluriDistrictMapSvg() {
   return (
-    <svg className="dh-district-svg" viewBox="0 0 180 240" role="img" aria-label="Alluri Sitharama Raju District mandal map">
+    <svg className="dh-district-svg" viewBox="0 0 180 240" role="img" aria-label="Illustrative Alluri Sitharama Raju District map graphic">
       <defs>
         <linearGradient id="asrMapGrad" x1="0" y1="0" x2="1" y2="1">
           <stop offset="0%" stopColor="#6eb84a" />
@@ -31,7 +41,6 @@ function AlluriDistrictMapSvg() {
           <stop offset="100%" stopColor="#2e6f31" />
         </linearGradient>
       </defs>
-      {/* Stylized multi-mandal polygon map of Alluri Sitharama Raju District */}
       <g fill="url(#asrMapGrad)" stroke="#c6f0b0" strokeWidth="1.2" strokeLinejoin="round">
         <polygon points="96,12 132,20 144,44 120,56 92,40" />
         <polygon points="144,44 166,64 152,92 126,84 120,56" />
@@ -47,6 +56,9 @@ function AlluriDistrictMapSvg() {
         <polygon points="28,154 56,166 34,180 18,168" />
         <polygon points="88,184 104,154 122,174 102,204 74,212" />
       </g>
+      <circle cx="105" cy="96" r="4.5" fill="#fff263" stroke="#154726" strokeWidth="1.4" />
+      <circle cx="136" cy="70" r="4.5" fill="#4cc9f0" stroke="#154726" strokeWidth="1.4" />
+      <circle cx="62" cy="148" r="4.5" fill="#ff7b54" stroke="#154726" strokeWidth="1.4" />
     </svg>
   );
 }
@@ -56,6 +68,8 @@ export default function DashboardHome({
   darkMode,
   toggleTheme,
   setLanguage,
+  fontScale = 100,
+  changeFontScale,
   session,
   onLogout,
   go,
@@ -65,39 +79,117 @@ export default function DashboardHome({
   setNotifOpen,
   markAllNotificationsRead,
   complaints = [],
+  announcements = [],
+  systemSettings = {},
   notify,
   DistrictEmblem
 }) {
   const [searchQuery, setSearchQuery] = useState('');
   const [searchFocused, setSearchFocused] = useState(false);
+  const [navMenuOpen, setNavMenuOpen] = useState(false);
+  const [waModalOpen, setWaModalOpen] = useState(false);
 
   const resolvedTotal = useMemo(() => {
     const extraResolved = complaints.filter((c) => c.status === 'Resolved').length;
     return (12457 + extraResolved).toLocaleString('en-IN');
   }, [complaints]);
 
-  const searchablePages = [
-    { id: 'dashboard', label: te ? 'పౌరుని డ్యాష్‌బోర్డ్' : 'Citizen Dashboard' },
-    { id: 'citizen-register', label: te ? 'పౌర రిజిస్టర్' : 'Citizen Register' },
-    { id: 'mandal-dashboard', label: te ? 'మండల అధికారి డ్యాష్‌బోర్డ్' : 'Mandal Officer Dashboard' },
-    { id: 'district-dashboard', label: te ? 'జిల్లా అధికారి డ్యాష్‌బోర్డ్' : 'District Officer Dashboard' },
+  const activeUpdates = useMemo(() => {
+    const enabled = (announcements || []).filter((a) => a.active !== false);
+    if (enabled.length) {
+      return enabled.map((a) => ({
+        title: te && a.teTitle ? a.teTitle : a.title,
+        date: a.date,
+        dot: a.dot || '#44d068',
+        target: a.target || 'problems'
+      }));
+    }
+    return [
+      { title: te ? 'విద్యార్థులకు ఉచిత బస్సు ప్రయాణం' : 'Free Bus Travel for Students', date: 'May 24, 2025', dot: '#44d068', target: 'roads' },
+      { title: te ? 'కొత్త ఆరోగ్య కేంద్రం ప్రారంభం' : 'New Health Centre Inaugurated', date: 'May 22, 2025', dot: '#39a0ed', target: 'healthcare' },
+      { title: te ? 'రోడ్ల నిర్మాణ పనులు ప్రారంభం' : 'Road Construction Work Started', date: 'May 20, 2025', dot: '#f5a623', target: 'development' },
+      { title: te ? 'మే 30న మెగా జాబ్ మేళా' : 'Mega Job Fair on May 30', date: 'May 18, 2025', dot: '#f25c69', target: 'employment' },
+      { title: te ? 'ఫిర్యాదుల పరిష్కార శిబిరం నిర్వహణ' : 'Grievance Redressal Camp Conducted', date: 'May 17, 2025', dot: '#78d64b', target: 'problems' }
+    ];
+  }, [announcements, te]);
+
+  const topNavLinks = [
+    { id: 'home', label: te ? 'హోమ్' : 'Home' },
+    { id: 'about', label: te ? 'జిల్లా గురించి' : 'About District' },
+    { id: 'villages', label: te ? 'గ్రామాలు' : 'Villages' },
     { id: 'categories', label: te ? 'సేవలు' : 'Services' },
-    { id: 'report', label: te ? 'ఫిర్యాదు చేయండి' : 'File a Grievance' },
-    { id: 'track', label: te ? 'స్థితి ట్రాక్' : 'Track Status' },
-    { id: 'schemes', label: te ? 'పథకాలు' : 'Schemes' },
-    { id: session ? 'dashboard' : 'problems', label: te ? 'పౌర వేదిక' : 'Citizen Corner' },
-    { id: 'development', label: te ? 'వార్తలు & అప్‌డేట్స్' : 'News & Updates' },
-    { id: 'tourism', label: te ? 'గ్యాలరీ' : 'Gallery' },
-    { id: 'about', label: te ? 'ప్రశ్నలు (FAQs)' : 'FAQs' },
+    { id: 'development', label: te ? 'అభివృద్ధి' : 'Development' },
+    { id: 'schemes', label: te ? 'ప్రభుత్వ పథకాలు' : 'Government Schemes' },
+    { id: 'problems', label: te ? 'నివేదికలు' : 'Reports' },
     { id: 'contact', label: te ? 'సంప్రదించండి' : 'Contact Us' }
   ];
 
-  const updates = [
-    { title: te ? 'విద్యార్థులకు ఉచిత బస్సు ప్రయాణం' : 'Free Bus Travel for Students', date: 'May 24, 2025', dot: '#44d068', target: 'roads' },
-    { title: te ? 'కొత్త ఆరోగ్య కేంద్రం ప్రారంభం' : 'New Health Centre Inaugurated', date: 'May 22, 2025', dot: '#39a0ed', target: 'healthcare' },
-    { title: te ? 'రోడ్ల నిర్మాణ పనులు ప్రారంభం' : 'Road Construction Work Started', date: 'May 20, 2025', dot: '#f5a623', target: 'development' },
-    { title: te ? 'మే 30న మెగా జాబ్ మేళా' : 'Mega Job Fair on May 30', date: 'May 18, 2025', dot: '#f25c69', target: 'employment' },
-    { title: te ? 'ఫిర్యాదుల పరిష్కార శిబిరం నిర్వహణ' : 'Grievance Redressal Camp Conducted', date: 'May 17, 2025', dot: '#78d64b', target: 'problems' }
+  const quickAccessCards = [
+    {
+      id: 'grievance',
+      title: te ? 'ఫిర్యాదు నమోదు' : 'File a Grievance',
+      desc: te ? 'గ్రామ సమస్యను ఫోటోతో నమోదు చేయండి' : 'Report village issues with photo & GPS',
+      Icon: ClipboardList,
+      tone: 'dh-tone-green',
+      target: 'report'
+    },
+    {
+      id: 'track',
+      title: te ? 'ఫిర్యాదు ట్రాక్' : 'Track Complaint',
+      desc: te ? 'మీ ఫిర్యాదు స్థితి & టైమ్‌లైన్ చూడండి' : 'Check live workflow status & remarks',
+      Icon: Search,
+      tone: 'dh-tone-blue',
+      target: 'track'
+    },
+    {
+      id: 'categories',
+      title: te ? 'సమస్యల వర్గాలు' : 'Problem Categories',
+      desc: te ? 'రోడ్లు, నీరు, విద్యుత్ & ఆరోగ్య సేవలు' : 'Roads, water, power, health & more',
+      Icon: Layers,
+      tone: 'dh-tone-purple',
+      target: 'categories'
+    },
+    {
+      id: 'schemes',
+      title: te ? 'పథకాలు & ప్రయోజనాలు' : 'Schemes & Benefits',
+      desc: te ? 'రైతు భరోసా, విద్యా దీవెన, ఇల్లు' : 'Explore welfare schemes & eligibility',
+      Icon: Landmark,
+      tone: 'dh-tone-orange',
+      target: 'schemes'
+    },
+    {
+      id: 'citizen-services',
+      title: te ? 'పౌర సేవలు' : 'Citizen Services',
+      desc: te ? 'పౌర డ్యాష్‌బోర్డ్, చరిత్ర & అప్పీళ్లు' : 'Citizen portal, history & appeals',
+      Icon: Users,
+      tone: 'dh-tone-teal',
+      target: session?.role === 'citizen' ? 'citizen-dashboard' : 'login',
+      opts: session?.role === 'citizen' ? undefined : { role: 'citizen' }
+    },
+    {
+      id: 'transport',
+      title: te ? 'రవాణా సేవలు' : 'Transport Services',
+      desc: te ? 'ఘాట్ రోడ్లు, బస్సు మార్గాలు & కనెక్టివిటీ' : 'Ghat bus corridors & road connectivity',
+      Icon: Bus,
+      tone: 'dh-tone-cobalt',
+      target: 'roads'
+    }
+  ];
+
+  const searchablePages = [
+    { id: 'login', label: te ? 'పోర్టల్ లాగిన్ (4 పాత్రలు)' : 'Portal Login (4 Roles)' },
+    { id: 'citizen-dashboard', label: te ? 'పౌరుని డ్యాష్‌బోర్డ్' : 'Citizen Dashboard' },
+    { id: 'mandal-dashboard', label: te ? 'మండల అధికారి డ్యాష్‌బోర్డ్' : 'Mandal Officer Dashboard' },
+    { id: 'district-dashboard', label: te ? 'జిల్లా అధికారి డ్యాష్‌బోర్డ్' : 'District Officer Dashboard' },
+    { id: 'super-admin', label: te ? 'సూపర్ అడ్మిన్ డ్యాష్‌బోర్డ్' : 'Super Admin Dashboard' },
+    { id: 'categories', label: te ? 'సేవలు & సమస్యల వర్గాలు' : 'Services & Problem Categories' },
+    { id: 'report', label: te ? 'ఫిర్యాదు చేయండి' : 'File a Grievance' },
+    { id: 'track', label: te ? 'స్థితి ట్రాక్' : 'Track Complaint' },
+    { id: 'schemes', label: te ? 'ప్రభుత్వ పథకాలు' : 'Government Schemes' },
+    { id: 'villages', label: te ? 'గ్రామాలు' : 'Villages Directory' },
+    { id: 'development', label: te ? 'అభివృద్ధి' : 'Development' },
+    { id: 'about', label: te ? 'జిల్లా గురించి' : 'About District' },
+    { id: 'contact', label: te ? 'సంప్రదించండి' : 'Contact Us' }
   ];
 
   const popularSchemes = [
@@ -133,11 +225,11 @@ export default function DashboardHome({
     const items = [
       ...searchablePages.map((s) => ({ label: s.label, tag: 'Page', target: s.id })),
       ...popularSchemes.map((s) => ({ label: s.title, tag: 'Scheme', target: 'schemes' })),
-      ...updates.map((u) => ({ label: u.title, tag: 'Update', target: u.target })),
+      ...activeUpdates.map((u) => ({ label: u.title, tag: 'Update', target: u.target })),
       ...complaints.map((c) => ({ label: `${c.id} · ${c.title}`, tag: 'Complaint', target: 'track', trackId: c.id }))
     ];
     return items.filter((it) => it.label.toLowerCase().includes(q)).slice(0, 6);
-  }, [searchQuery, searchablePages, popularSchemes, updates, complaints]);
+  }, [searchQuery, searchablePages, popularSchemes, activeUpdates, complaints]);
 
   const handleSearchSubmit = (e) => {
     e.preventDefault();
@@ -150,6 +242,15 @@ export default function DashboardHome({
     }
   };
 
+  const sessionDashboardRoute =
+    session?.role === 'superadmin'
+      ? 'super-admin'
+      : session?.role === 'admin'
+      ? 'district-dashboard'
+      : session?.role === 'officer'
+      ? 'mandal-dashboard'
+      : 'citizen-dashboard';
+
   return (
     <div className={darkMode ? 'dh-root dh-dark' : 'dh-root'}>
       <div className="dh-bg-motion" aria-hidden="true">
@@ -158,14 +259,21 @@ export default function DashboardHome({
         <div className="dh-sun-glow" />
       </div>
 
-      {/* Top Bar */}
+      {/* Top Glass Header */}
       <header className="dh-topbar">
         <div className="dh-topbar-left">
+          <button
+            className="dh-mobile-menu-btn"
+            onClick={() => setNavMenuOpen((v) => !v)}
+            aria-label="Toggle navigation menu"
+          >
+            {navMenuOpen ? <X size={18} /> : <Menu size={18} />}
+          </button>
           <button className="dh-brand" onClick={() => go('home')}>
             <DistrictEmblem />
             <div className="dh-brand-copy">
-              <strong>Alluri Sitharama Raju District</strong>
-              <span>{te ? 'ఆంధ్రప్రదేశ్' : 'Andhra Pradesh'}</span>
+              <strong>MANA ALLURI</strong>
+              <span>{te ? 'అల్లూరి సీతారామరాజు జిల్లా · డిజిటల్ జిల్లా' : 'Alluri Sitharama Raju District · Digital District, Happy Citizens'}</span>
             </div>
           </button>
         </div>
@@ -179,7 +287,7 @@ export default function DashboardHome({
                 onChange={(e) => setSearchQuery(e.target.value)}
                 onFocus={() => setSearchFocused(true)}
                 onBlur={() => setTimeout(() => setSearchFocused(false), 160)}
-                placeholder={te ? 'సేవలు, పథకాలు, సమాచారం వెతకండి...' : 'Search services, schemes, information...'}
+                placeholder={te ? 'సేవలు, పథకాలు, ఫిర్యాదులు వెతకండి...' : 'Search services, schemes, complaints...'}
                 aria-label="Search services, schemes, information"
               />
               <button type="submit" className="dh-search-btn" aria-label="Search">
@@ -208,13 +316,41 @@ export default function DashboardHome({
           </div>
 
           <button
+            className="dh-pill-btn dh-whatsapp-btn"
+            onClick={() => setWaModalOpen(true)}
+            title="WhatsApp Citizen Helpline (Demo)"
+            aria-label="WhatsApp Contact"
+          >
+            <MessageCircle size={15} />
+            <span>{te ? 'వాట్సాప్' : 'WhatsApp'}</span>
+          </button>
+
+          <div className="dh-font-controls" role="group" aria-label="Font size controls">
+            <button type="button" onClick={() => changeFontScale?.(-5)} title="Decrease font size" aria-label="Decrease font size">
+              A-
+            </button>
+            <button
+              type="button"
+              className={fontScale === 100 ? 'active' : ''}
+              onClick={() => changeFontScale?.('reset')}
+              title="Reset font size"
+              aria-label="Reset font size"
+            >
+              A
+            </button>
+            <button type="button" onClick={() => changeFontScale?.(5)} title="Increase font size" aria-label="Increase font size">
+              A+
+            </button>
+          </div>
+
+          <button
             className={darkMode ? 'dh-pill-btn dh-theme-btn active' : 'dh-pill-btn dh-theme-btn'}
             onClick={toggleTheme}
             aria-label={darkMode ? 'Switch to light mode' : 'Switch to dark mode'}
             title={darkMode ? 'Switch to light mode' : 'Switch to dark mode'}
           >
             {darkMode ? <Sun size={15} /> : <Moon size={15} />}
-            <span>{darkMode ? (te ? 'లైట్ మోడ్' : 'Light Mode') : (te ? 'డార్క్ మోడ్' : 'Dark Mode')}</span>
+            <span>{darkMode ? (te ? 'లైట్' : 'Light') : (te ? 'డార్క్' : 'Dark')}</span>
           </button>
 
           <button
@@ -222,9 +358,9 @@ export default function DashboardHome({
             onClick={() => setLanguage(te ? 'en' : 'te')}
             aria-label="Switch language"
           >
-            <Globe2 size={16} />
+            <Globe2 size={15} />
             <span>{te ? 'తెలుగు' : 'English'}</span>
-            <ChevronDown size={14} />
+            <ChevronDown size={13} />
           </button>
 
           <div className="dh-notif-wrap">
@@ -262,50 +398,92 @@ export default function DashboardHome({
             )}
           </div>
 
-          <div className="dh-role-switch" role="group" aria-label="Role dashboards">
-            <button
-              className="dh-role-btn"
-              onClick={() => go('mandal-dashboard')}
-              aria-label="Open Mandal Officer Dashboard"
-            >
-              <ShieldCheck size={14} />
-              <span>{te ? 'మండల అధికారి' : 'Mandal Officer'}</span>
-            </button>
-            <button
-              className="dh-role-btn"
-              onClick={() => go('district-dashboard')}
-              aria-label="Open District Officer Dashboard"
-            >
-              <Landmark size={14} />
-              <span>{te ? 'జిల్లా అధికారి' : 'District Officer'}</span>
-            </button>
+          {session ? (
+            <div className="dh-role-switch">
+              <button
+                className="dh-role-btn active"
+                onClick={() => go(sessionDashboardRoute)}
+                title="Open your active dashboard"
+              >
+                <User size={14} />
+                <span>{session.name.split(' ')[0]} · Dashboard</span>
+              </button>
+              <button className="dh-role-btn" onClick={onLogout}>
+                <span>Logout</span>
+              </button>
+            </div>
+          ) : (
+            <div className="dh-auth-cta-group">
+              <button
+                className="dh-login-btn dh-citizen-login-btn"
+                onClick={() => go('login', { role: 'citizen' })}
+              >
+                <User size={15} />
+                <span>{te ? 'పౌర లాగిన్' : 'Citizen Login'}</span>
+              </button>
+              <button
+                className="dh-login-btn dh-officer-login-btn"
+                onClick={() => go('login', { role: 'officer' })}
+              >
+                <ShieldCheck size={15} />
+                <span>{te ? 'అధికారి లాగిన్' : 'Officer Login'}</span>
+              </button>
+            </div>
+          )}
+        </div>
+      </header>
+
+      {/* Primary Glass Navigation Bar */}
+      <nav className={navMenuOpen ? 'dh-subnav open' : 'dh-subnav'} aria-label="Primary portal navigation">
+        <div className="dh-subnav-inner">
+          <div className="dh-subnav-links">
+            {topNavLinks.map((item) => (
+              <button
+                key={item.id}
+                className={item.id === 'home' ? 'dh-nav-link active' : 'dh-nav-link'}
+                onClick={() => {
+                  setNavMenuOpen(false);
+                  go(item.id);
+                }}
+              >
+                {item.label}
+              </button>
+            ))}
           </div>
 
           <button
-            className="dh-login-btn"
-            onClick={() => go('citizen-register')}
-            aria-label="Citizen Register"
+            className="dh-subnav-portal-btn"
+            onClick={() => {
+              setNavMenuOpen(false);
+              go('login');
+            }}
           >
-            <UserPlus size={15} />
-            <span>{te ? 'పౌర రిజిస్టర్' : 'Citizen Register'}</span>
+            <LogIn size={14} />
+            <span>{te ? '4-పాత్రల పోర్టల్ లాగిన్' : '4-Role Portal Login'}</span>
           </button>
         </div>
-      </header>
+      </nav>
+
+      {systemSettings?.maintenanceBanner && (
+        <div className="dh-maint-banner">
+          <span>Demo Portal Notice: Scheduled demo maintenance mode notice enabled in Super Admin Settings.</span>
+        </div>
+      )}
 
       {/* Main Shell */}
       <div className="dh-body">
         <main className="dh-main">
           {/* Hero */}
           <section className="dh-hero">
-            <h1>{te ? 'మన జిల్లా - పరిష్కారాలు' : 'OUR DISTRICT - SOLUTIONS'}</h1>
-            <p>{te ? 'మెరుగైన జిల్లా కోసం కలిసికట్టుగా. ఉజ్వల భవిష్యత్తు కోసం కలిసికట్టుగా.' : 'Together for a Better District. Together for a Better Tomorrow.'}</p>
+            <span className="dh-hero-kicker">
+              {te ? 'అల్లూరి సీతారామరాజు జిల్లా · స్మార్ట్ ప్రజా పోర్టల్' : 'ALLURI SITHARAMA RAJU DISTRICT · SMART GRIEVANCE & VILLAGE PORTAL'}
+            </span>
+            <h1>{te ? 'మన జిల్లా – పరిష్కారాలు' : <>OUR DISTRICT <span className="dh-hero-highlight">– SOLUTIONS</span></>}</h1>
+            <p>{te ? 'మెరుగైన జిల్లా కోసం కలిసికట్టుగా, ఉజ్వల భవిష్యత్తు కోసం కలిసికట్టుగా.' : 'Together for a Better District, Together for a Brighter Tomorrow.'}</p>
             <div className="dh-hero-actions">
-              <button className="dh-cta-primary" onClick={() => go('categories')}>
-                <span>{te ? 'సేవలను చూడండి' : 'Explore Services'}</span>
-                <ArrowRight size={16} />
-              </button>
-              <button className="dh-cta-secondary" onClick={() => go('report')}>
-                <span>{te ? 'సమస్యను నివేదించండి' : 'Report an Issue'}</span>
+              <button className="dh-cta-secondary" onClick={() => go('login')}>
+                <ShieldCheck size={15} />
+                <span>{te ? '4-పాత్రల లాగిన్' : '4-Role Portal Login'}</span>
               </button>
             </div>
           </section>
@@ -336,16 +514,43 @@ export default function DashboardHome({
             <div className="dh-stat-cell">
               <span className="dh-stat-icon cream"><MapIcon size={26} /></span>
               <div className="dh-stat-text">
-                <span>{te ? 'విస్తీర్ణం (చ.కి.మీ)' : 'Area (Sq.Km)'}</span>
-                <strong>7,533</strong>
+                <span>{te ? 'విస్తీర్ణం' : 'Area'}</span>
+                <strong>7,533 Sq.Km</strong>
               </div>
             </div>
             <div className="dh-stat-cell">
               <span className="dh-stat-icon green"><CheckCircle2 size={26} /></span>
               <div className="dh-stat-text">
-                <span>{te ? 'పరిష్కరించిన సమస్యలు' : 'Issues Resolved'}</span>
+                <span>{te ? 'పరిష్కరించిన సమస్యలు (డెమో)' : 'Issues Resolved (Demo Data)'}</span>
                 <strong>{resolvedTotal}</strong>
               </div>
+            </div>
+          </section>
+
+          {/* Quick Access Services (6 Cards) */}
+          <section className="dh-quick-services-section" aria-label="Quick access services">
+            <div className="dh-section-head">
+              <h2 className="dh-section-title"><Zap size={18} aria-hidden="true" />{te ? 'త్వరిత సేవలు' : 'Quick Access Services'}</h2>
+              <button className="dh-section-link" onClick={() => go('categories')}>
+                <span>{te ? 'అన్ని సేవలు చూడండి' : 'All Services'}</span>
+                <ArrowRight size={14} />
+              </button>
+            </div>
+            <div className="dh-services-grid dh-services-grid-6">
+              {quickAccessCards.map(({ id, title, desc, Icon, tone, target, opts }) => (
+                <button
+                  key={id}
+                  className={`dh-service-card ${tone}`}
+                  onClick={() => go(target, opts)}
+                >
+                  <span className="dh-service-icon"><Icon size={22} /></span>
+                  <div className="dh-service-copy">
+                    <strong>{title}</strong>
+                    <span>{desc}</span>
+                  </div>
+                  <span className="dh-service-arrow"><ArrowRight size={12} /></span>
+                </button>
+              ))}
             </div>
           </section>
 
@@ -378,8 +583,8 @@ export default function DashboardHome({
                     <strong>4.21 L+</strong>
                   </div>
                   <div className="dh-glance-row">
-                    <span className="dh-glance-row-label"><MapIcon size={14} /> {te ? 'విస్తీర్ణం (చ.కి.మీ)' : 'Area (Sq.Km)'}</span>
-                    <strong>7,533</strong>
+                    <span className="dh-glance-row-label"><MapIcon size={14} /> {te ? 'విస్తీర్ణం' : 'Area'}</span>
+                    <strong>7,533 Sq.Km</strong>
                   </div>
                   <button className="dh-glance-profile-btn" onClick={() => go('about')}>
                     <span>{te ? 'జిల్లా ప్రొఫైల్ చూడండి' : 'View District Profile'}</span>
@@ -404,7 +609,7 @@ export default function DashboardHome({
 
               <div className="dh-updates-viewport">
                 <div className="dh-updates-track">
-                  {[...updates, ...updates].map((u, idx) => (
+                  {[...activeUpdates, ...activeUpdates].map((u, idx) => (
                     <button key={`${u.title}-${idx}`} className="dh-update-row" onClick={() => go(u.target)}>
                       <span className="dh-update-left">
                         <span className="dh-dot" style={{ background: u.dot }} />
@@ -446,6 +651,15 @@ export default function DashboardHome({
 
           {/* Bottom Glass Footer Strip */}
           <footer className="dh-footer-strip">
+            <div className="dh-footer-col dh-weather-footer">
+              <div className="dh-footer-icon-ring weather"><CloudSun size={22} /></div>
+              <div className="dh-footer-copy">
+                <h3>{weatherDemo.tempC}°C · {te ? weatherDemo.teCondition : weatherDemo.condition}</h3>
+                <p>{weatherDemo.location} · Humidity {weatherDemo.humidity}</p>
+                <small>Weather demo</small>
+              </div>
+            </div>
+
             <div className="dh-footer-col">
               <div className="dh-footer-icon-ring"><Eye size={21} /></div>
               <div className="dh-footer-copy">
@@ -486,9 +700,56 @@ export default function DashboardHome({
                 <button className="dh-social-btn yt" onClick={() => go('development')} aria-label="YouTube">▶</button>
               </div>
             </div>
+            <div className="dh-footer-col dh-footer-nic" aria-label="National Informatics Centre">
+              <span>National Informatics Centre</span>
+              <strong>NIC</strong>
+            </div>
           </footer>
+          <div className="dh-copyright">© 2026 Mana Alluri · Alluri Sitharama Raju District Portal (Frontend Demo)</div>
         </main>
       </div>
+
+      {/* WhatsApp Contact Demo Modal */}
+      {waModalOpen && (
+        <div className="photo-modal" onClick={() => setWaModalOpen(false)} role="dialog" aria-label="WhatsApp Citizen Contact">
+          <div className="photo-modal-box dh-wa-modal" onClick={(e) => e.stopPropagation()}>
+            <div className="photo-modal-head">
+              <strong>WhatsApp District Helpline (Demo)</strong>
+              <button onClick={() => setWaModalOpen(false)} aria-label="Close modal"><X size={18} /></button>
+            </div>
+            <p>
+              Connect with the Alluri Sitharama Raju District Citizen Grievance Desk on WhatsApp for quick status alerts and village support (Frontend Demo).
+            </p>
+            <div className="dh-wa-number-box">
+              <MessageCircle size={22} color="#1f9d55" />
+              <div>
+                <strong>+91 8935-1967-00 (Demo Helpline)</strong>
+                <small>Send "HI" to file or track a demo grievance</small>
+              </div>
+            </div>
+            <div className="dh-wa-actions">
+              <button
+                className="btn-primary"
+                onClick={() => {
+                  setWaModalOpen(false);
+                  notify?.('WhatsApp demo link copied / preview triggered.');
+                }}
+              >
+                <MessageCircle size={15} /> Copy Demo Helpline
+              </button>
+              <button
+                className="btn-soft"
+                onClick={() => {
+                  setWaModalOpen(false);
+                  go('contact');
+                }}
+              >
+                Open Contact Page
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

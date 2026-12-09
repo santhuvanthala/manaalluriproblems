@@ -5,4 +5,5 @@ import App from './App.jsx';
 import './styles.css';
 import './pages.css';
 import './dashboard.css';
+import './portals.css';
 createRoot(document.getElementById('root')).render(<BrowserRouter><App /></BrowserRouter>);
