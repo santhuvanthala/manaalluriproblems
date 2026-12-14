@@ -1,7 +1,7 @@
 import React,{useEffect,useState} from 'react';
 import {useLocation,useNavigate} from 'react-router-dom';
 import {
-  Activity, ArrowRight, ArrowUp, BadgeCheck, BarChart3, Bell, Briefcase, Building2, Bus, Calendar, Camera, Check, CheckCheck, CheckCircle2,
+  Activity, ArrowLeft, ArrowRight, ArrowUp, BadgeCheck, BarChart3, Bell, Briefcase, Building2, Bus, Calendar, Camera, Check, CheckCheck, CheckCircle2,
   ChevronDown, ChevronRight, CircleHelp, ClipboardList, Clock, Compass, Download, Droplets, Eye, EyeOff, Filter, Forward, Gift, Globe2,
   GraduationCap, HeartPulse, History, Home as HomeIcon, Hourglass, Image as ImageIcon, Info, KeyRound, Landmark, Layers,
   LayoutDashboard, Leaf, LogIn, LogOut, Map, MapPin, Megaphone, Menu, Mountain, Phone, PhoneCall, Plus, PlusSquare, Recycle, RotateCcw, Route,
@@ -15,6 +15,10 @@ import {
   authRoles, categories, categoryChartData, demoComplaints, departments, initialNotifications, latestUpdatesList, mandals, mandalStatsData,
   monthlyTrendData, popularSchemesList, quickServicesList, sidebarNav, teluguNav, villages
 } from './data.js';
+import AboutDistrictPage from './AboutDistrictPage.jsx';
+import SchemesBenefitsPage from './SchemesBenefitsPage.jsx';
+import TransportServicesPage from './TransportServicesPage.jsx';
+import ContactPage from './ContactPage.jsx';
 import DashboardHome from './DashboardHome.jsx';
 import { usePortalStore } from './store/usePortalStore.js';
 import RoleLoginPortal, { ProtectedRouteGate } from './portals/RoleLoginPortal.jsx';
@@ -448,7 +452,18 @@ export default function App() {
     );
   }
 
-  const hideSidebar = page === 'citizen-register' || page === 'register';
+  const isAboutPage = page === 'about' || page === 'about-district';
+  const isSchemesPage = page === 'schemes' || page === 'schemes-benefits';
+  const isTrackPage = page === 'track' || page === 'track-complaint';
+  const isReportPage = (page === 'report' || page === 'file-grievance') && session?.role !== 'officer';
+  const isCategoriesPage = page === 'categories' || page === 'problem-categories';
+  const isTransportPage = page === 'roads' || page === 'transport' || page === 'transport-services';
+  const isContactPage = page === 'contact' || page === 'contacts' || page === 'contact-us';
+  const isVillagesPage = page === 'villages';
+  const isDevelopmentPage = page === 'development';
+  const isProblemsPage = page === 'problems' || page === 'reports' || page === 'public-problems';
+  const isFullWidthStandalone = isAboutPage || isSchemesPage || isTrackPage || isReportPage || isCategoriesPage || isTransportPage || isContactPage || isVillagesPage || isDevelopmentPage || isProblemsPage;
+  const hideSidebar = page === 'citizen-register' || page === 'register' || isFullWidthStandalone;
 
   return wrapWithOverlays(
     <div className="unified-shell">
@@ -487,7 +502,7 @@ export default function App() {
 
         <div className="unified-content-col">
           <main className="unified-main">
-            <div className="unified-stage-wrap">
+            <div className={isFullWidthStandalone ? 'about-fullwidth-wrap' : 'unified-stage-wrap'}>
               <Page
                 page={page}
                 te={te}
@@ -580,7 +595,7 @@ function Page({
       />
     );
   }
-  if (page === 'report') {
+  if (page === 'report' || page === 'file-grievance') {
     if (session?.role === 'officer') {
       return (
         <MandalOfficerDashboard
@@ -598,7 +613,9 @@ function Page({
     }
     return <Report te={te} go={go} addCitizenComplaint={addCitizenComplaint} session={session} />;
   }
-  if (page === 'track') return <Track te={te} complaints={complaints} initialId={selectedTrackId} onPreviewPhoto={onPreviewPhoto} />;
+  if (page === 'track' || page === 'track-complaint') {
+    return <Track te={te} go={go} complaints={complaints} initialId={selectedTrackId} onPreviewPhoto={onPreviewPhoto} />;
+  }
   if (page === 'history') {
     return (
       <ReportHistoryPage
@@ -645,10 +662,26 @@ function Page({
     );
   }
   if (page === 'map') return <MapPage te={te} complaints={complaints} />;
-  if (page === 'categories') return <CategoriesPage te={te} go={go} />;
+  if (page === 'categories' || page === 'problem-categories') {
+    return <CategoriesPage te={te} go={go} session={session} />;
+  }
   if (page === 'mandals' || page === 'villages') return <Directory te={te} page={page} go={go} />;
-  if (page === 'problems') return <Problems te={te} complaints={complaints} go={go} session={session} />;
-  if (page === 'development') return <Development te={te} />;
+  if (page === 'problems' || page === 'reports' || page === 'public-problems') {
+    return <Problems te={te} complaints={complaints} go={go} session={session} />;
+  }
+  if (page === 'development') return <Development te={te} go={go} session={session} />;
+  if (page === 'about' || page === 'about-district') {
+    return <AboutDistrictPage te={te} go={go} onPreviewPhoto={onPreviewPhoto} />;
+  }
+  if (page === 'schemes' || page === 'schemes-benefits') {
+    return <SchemesBenefitsPage te={te} go={go} session={session} />;
+  }
+  if (page === 'roads' || page === 'transport' || page === 'transport-services') {
+    return <TransportServicesPage te={te} go={go} session={session} onPreviewPhoto={onPreviewPhoto} />;
+  }
+  if (page === 'contact' || page === 'contacts' || page === 'contact-us') {
+    return <ContactPage te={te} go={go} session={session} notify={notify} />;
+  }
   return <InfoPage te={te} page={page} go={go} session={session} />;
 }
 
@@ -2022,18 +2055,107 @@ function ComplaintTable({ rows, actions }) {
   );
 }
 
-function CategoriesPage({ te, go }) {
+function CategoriesPage({ te, go, session }) {
+  const [query, setQuery] = useState('');
+  const q = query.trim().toLowerCase();
+  const filteredCats = categories.filter(
+    (c) =>
+      !q ||
+      c.en.toLowerCase().includes(q) ||
+      c.te.toLowerCase().includes(q) ||
+      c.desc.toLowerCase().includes(q)
+  );
+
   return (
-    <>
-      <PageHero
-        eyebrow="PUBLIC SERVICES"
-        title={te ? 'సమస్యల వర్గాలు' : 'Problem categories'}
-        desc="Explore the issues this portal demonstration is designed to help organize."
-      />
-      <div className="page-content">
-        <DemoNotice />
-        <div className="category-grid category-page-grid">
-          {categories.map((c) => {
+    <div className="about-page-root">
+      <section className="about-hero-banner">
+        <div className="about-hero-bg" />
+        <div className="about-hero-overlay" />
+        <div className="about-container about-hero-inner">
+          <div className="about-hero-top">
+            <button type="button" className="about-back-btn" onClick={() => go('home')}>
+              <ArrowLeft size={16} />
+              <span>{te ? 'హోమ్ పేజీకి తిరిగి వెళ్ళండి' : 'Back to Home'}</span>
+            </button>
+            <span className="about-official-pill">
+              <Layers size={14} />
+              <span>{te ? 'ప్రజా సేవలు · సమస్యల వర్గాలు' : 'PUBLIC SERVICES · PROBLEM CATEGORIES'}</span>
+            </span>
+          </div>
+
+          <div className="about-hero-grid">
+            <div className="about-hero-copy">
+              <h1>{te ? 'సమస్యల వర్గాలు' : 'Problem Categories & Citizen Services'}</h1>
+              <p>
+                {te
+                  ? 'మన అల్లూరి పోర్టల్‌లో నివేదించగల వివిధ గ్రామీణ సమస్యలు మరియు ప్రజా సేవలను ఇక్కడ చూడండి.'
+                  : 'Explore all village grievance categories supported by Mana Alluri — from roads, drinking water, and electricity to tribal welfare, healthcare, and education.'}
+              </p>
+              <div className="about-hero-actions">
+                {session?.role !== 'officer' && (
+                  <button type="button" className="about-btn-green" onClick={() => go('report')}>
+                    <span>{te ? 'సమస్య నివేదించండి' : 'File a Grievance'}</span>
+                    <ArrowRight size={16} />
+                  </button>
+                )}
+                <button type="button" className="about-btn-blue" onClick={() => go('problems')}>
+                  <ClipboardList size={16} />
+                  <span>{te ? 'ప్రజా సమస్యలు చూడండి' : 'Browse Public Reports'}</span>
+                </button>
+              </div>
+            </div>
+
+            <div className="about-hero-kpis">
+              <div className="about-kpi-glass">
+                <Layers size={22} className="ak-green" />
+                <strong>{categories.length}</strong>
+                <span>{te ? 'సేవా వర్గాలు' : 'Service Categories'}</span>
+              </div>
+              <div className="about-kpi-glass">
+                <ShieldCheck size={22} className="ak-blue" />
+                <strong>3-Level</strong>
+                <span>{te ? 'అధికారుల పరిశీలన' : 'Mandal & District Review'}</span>
+              </div>
+              <div className="about-kpi-glass">
+                <MapPin size={22} className="ak-green" />
+                <strong>11+ Mandals</strong>
+                <span>{te ? 'జిల్లా అంతటా సేవలు' : 'District-Wide Coverage'}</span>
+              </div>
+              <div className="about-kpi-glass">
+                <Globe2 size={22} className="ak-blue" />
+                <strong>EN / తెలుగు</strong>
+                <span>{te ? 'ద్విభాషా పోర్టల్' : 'Bilingual Citizen Support'}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <div className="about-container about-sections-stack">
+        <div className="about-card">
+          <div className="schemes-toolbar-row">
+            <div className="about-card-head">
+              <span className="about-ico-badge green"><Layers size={20} /></span>
+              <div>
+                <span className="about-eyebrow">ALL PROBLEM CATEGORIES ({filteredCats.length})</span>
+                <h2>{te ? 'వర్గం ఎంచుకోండి' : 'Choose a Category to Inspect Reports'}</h2>
+              </div>
+            </div>
+            <div className="schemes-search-box">
+              <Search size={16} />
+              <input
+                type="search"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder={te ? 'వర్గం పేరు వెతకండి...' : 'Search categories (roads, water, power...)'}
+              />
+            </div>
+          </div>
+          <DemoNotice />
+        </div>
+
+        <div className="category-grid category-page-grid categories-full-grid">
+          {filteredCats.map((c) => {
             const I = c.Icon;
             return (
               <button key={c.id} className="category-card" onClick={() => go('problems')}>
@@ -2048,28 +2170,111 @@ function CategoriesPage({ te, go }) {
           })}
         </div>
       </div>
-    </>
+    </div>
   );
 }
 
 function Problems({ te, complaints, go, session }) {
   const [filter, setFilter] = useState('All');
-  const rows = complaints.filter((c) => filter === 'All' || c.category === filter);
+  const [search, setSearch] = useState('');
+  const q = search.trim().toLowerCase();
+  const rows = complaints.filter((c) => {
+    const matchCat = filter === 'All' || c.category === filter;
+    const matchText =
+      !q ||
+      c.title.toLowerCase().includes(q) ||
+      c.id.toLowerCase().includes(q) ||
+      c.village.toLowerCase().includes(q) ||
+      c.mandal.toLowerCase().includes(q);
+    return matchCat && matchText;
+  });
+
+  const pendingCount = complaints.filter((c) => c.status === 'Pending Mandal Check').length;
+  const activeCount = complaints.filter((c) => c.forwardedToDistrict || c.status === 'In Progress').length;
+  const resolvedCount = complaints.filter((c) => c.status === 'Resolved').length;
+
   return (
-    <>
-      <PageHero
-        eyebrow="CITIZEN REPORTS"
-        title={te ? 'ప్రజా సమస్యలు' : 'Public problems'}
-        desc="Browse recent reports saved in this browser and the included illustrative demo records."
-      />
-      <div className="page-content">
+    <div className="about-page-root">
+      <section className="about-hero-banner">
+        <div className="about-hero-bg" />
+        <div className="about-hero-overlay" />
+        <div className="about-container about-hero-inner">
+          <div className="about-hero-top">
+            <button type="button" className="about-back-btn" onClick={() => go('home')}>
+              <ArrowLeft size={16} />
+              <span>{te ? 'హోమ్ పేజీకి తిరిగి వెళ్ళండి' : 'Back to Home'}</span>
+            </button>
+            <span className="about-official-pill">
+              <ClipboardList size={14} />
+              <span>{te ? 'పౌర నివేదికలు · ప్రజా సమస్యలు' : 'CITIZEN REPORTS · PUBLIC PROBLEMS'}</span>
+            </span>
+          </div>
+
+          <div className="about-hero-grid">
+            <div className="about-hero-copy">
+              <h1>{te ? 'ప్రజా సమస్యలు & నివేదికల పట్టిక' : 'Public Problems & Citizen Reports'}</h1>
+              <p>
+                {te
+                  ? 'ఈ బ్రౌజర్‌లో నివేదించబడిన గ్రామీణ సమస్యలు, వాటి ప్రస్తుత స్థితి మరియు మండల/జిల్లా స్థాయి పురోగతిని చూడండి.'
+                  : 'Browse recent village problem reports saved in this browser along with illustrative district demo records, status badges, and priorities.'}
+              </p>
+              <div className="about-hero-actions">
+                {session?.role !== 'officer' && (
+                  <button type="button" className="about-btn-green" onClick={() => go('report')}>
+                    <span>{te ? 'సమస్యను నివేదించండి' : 'Report a Problem'}</span>
+                    <ArrowRight size={16} />
+                  </button>
+                )}
+                <button type="button" className="about-btn-blue" onClick={() => go('track')}>
+                  <Search size={16} />
+                  <span>{te ? 'ఫిర్యాదు స్థితి ట్రాక్' : 'Track Complaint Status'}</span>
+                </button>
+              </div>
+            </div>
+
+            <div className="about-hero-kpis">
+              <div className="about-kpi-glass">
+                <ClipboardList size={22} className="ak-blue" />
+                <strong>{complaints.length}</strong>
+                <span>{te ? 'మొత్తం నివేదికలు' : 'Total Reports'}</span>
+              </div>
+              <div className="about-kpi-glass">
+                <Clock size={22} className="ak-green" />
+                <strong>{pendingCount}</strong>
+                <span>{te ? 'మండల పరిశీలనలో' : 'Pending Mandal Check'}</span>
+              </div>
+              <div className="about-kpi-glass">
+                <Forward size={22} className="ak-blue" />
+                <strong>{activeCount}</strong>
+                <span>{te ? 'జిల్లాకు పంపబడినవి' : 'Forwarded / Active'}</span>
+              </div>
+              <div className="about-kpi-glass">
+                <CheckCircle2 size={22} className="ak-green" />
+                <strong>{resolvedCount}</strong>
+                <span>{te ? 'పరిష్కరించినవి' : 'Resolved Issues'}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <div className="about-container about-sections-stack">
         <DemoNotice />
-        <div className="filter-bar">
+        <div className="filter-bar" style={{ marginTop: 0 }}>
           <span><Filter size={16} /> Filter reports</span>
           <select value={filter} onChange={(e) => setFilter(e.target.value)}>
             <option>All</option>
             {categories.map((c) => <option key={c.id}>{c.en}</option>)}
           </select>
+          <div className="schemes-search-box">
+            <Search size={15} />
+            <input
+              type="search"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search ID, village, mandal..."
+            />
+          </div>
           <span className="muted">{rows.length} reports</span>
           {session?.role !== 'officer' && (
             <button className="btn-primary small" onClick={() => go('report')}>
@@ -2079,19 +2284,124 @@ function Problems({ te, complaints, go, session }) {
         </div>
         <div className="panel table-panel"><ComplaintTable rows={rows} /></div>
       </div>
-    </>
+    </div>
   );
 }
 
 function Directory({ te, page, go }) {
   const [q, setQ] = useState('');
+  const [selectedMandal, setSelectedMandal] = useState('All');
   const isM = page === 'mandals';
   const list = (isM ? mandals : villages).filter((x) => x.toLowerCase().includes(q.toLowerCase()));
+
+  if (!isM) {
+    return (
+      <div className="about-page-root">
+        <section className="about-hero-banner">
+          <div className="about-hero-bg" />
+          <div className="about-hero-overlay" />
+          <div className="about-container about-hero-inner">
+            <div className="about-hero-top">
+              <button type="button" className="about-back-btn" onClick={() => go('home')}>
+                <ArrowLeft size={16} />
+                <span>{te ? 'హోమ్ పేజీకి తిరిగి వెళ్ళండి' : 'Back to Home'}</span>
+              </button>
+              <span className="about-official-pill">
+                <HomeIcon size={14} />
+                <span>{te ? 'జిల్లా డైరెక్టరీ · గ్రామాలు' : 'DISTRICT DIRECTORY · VILLAGES'}</span>
+              </span>
+            </div>
+
+            <div className="about-hero-grid">
+              <div className="about-hero-copy">
+                <h1>{te ? 'అల్లూరి జిల్లా గ్రామాల డైరెక్టరీ' : 'Villages Directory & Community Hubs'}</h1>
+                <p>
+                  {te
+                    ? 'అల్లూరి సీతారామరాజు జిల్లాలోని గ్రామాలు, రహదారి సౌకర్యాలు మరియు తాగునీటి వనరుల సమాచారాన్ని చూడండి.'
+                    : 'Browse sample village profiles across Alluri Sitharama Raju District with road access, drinking water notes, and quick civic problem reporting.'}
+                </p>
+                <div className="about-hero-actions">
+                  <button type="button" className="about-btn-green" onClick={() => go('report')}>
+                    <span>{te ? 'గ్రామ సమస్య నివేదించండి' : 'Report Village Problem'}</span>
+                    <ArrowRight size={16} />
+                  </button>
+                  <button type="button" className="about-btn-blue" onClick={() => go('map')}>
+                    <MapPin size={16} />
+                    <span>{te ? 'జిల్లా మ్యాప్ చూడండి' : 'View District Map'}</span>
+                  </button>
+                </div>
+              </div>
+
+              <div className="about-hero-kpis">
+                <div className="about-kpi-glass">
+                  <HomeIcon size={22} className="ak-green" />
+                  <strong>{villages.length} Sample</strong>
+                  <span>{te ? 'నమూనా గ్రామాలు' : 'Directory Entries'}</span>
+                </div>
+                <div className="about-kpi-glass">
+                  <Building2 size={22} className="ak-blue" />
+                  <strong>{mandals.length} Mandals</strong>
+                  <span>{te ? 'మండలాలు' : 'Reference Mandals'}</span>
+                </div>
+                <div className="about-kpi-glass">
+                  <Route size={22} className="ak-green" />
+                  <strong>Ghat Links</strong>
+                  <span>{te ? 'రోడ్డు కనెక్టివిటీ' : 'Road Access Notes'}</span>
+                </div>
+                <div className="about-kpi-glass">
+                  <Droplets size={22} className="ak-blue" />
+                  <strong>Water Desk</strong>
+                  <span>{te ? 'తాగునీటి సమాచారం' : 'Drinking Water Info'}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <div className="about-container about-sections-stack">
+          <DemoNotice>Directory preview · Names and records are illustrative references, not a complete verified administrative list.</DemoNotice>
+          <div className="directory-tools" style={{ marginTop: 0 }}>
+            <div className="searchbox">
+              <Search size={17} />
+              <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={te ? 'గ్రామం పేరు వెతకండి…' : 'Search villages…'} />
+            </div>
+            <select value={selectedMandal} onChange={(e) => setSelectedMandal(e.target.value)}>
+              <option value="All">All mandals</option>
+              {mandals.map((x) => <option key={x} value={x}>{x.split(' (')[0]}</option>)}
+            </select>
+            <span className="muted">{list.length} results</span>
+          </div>
+          <div className="directory-grid">
+            {list.map((name, i) => (
+              <div className="directory-card" key={name}>
+                <div className="dir-top">
+                  <span className="dir-icon"><MapPin size={18} /></span>
+                  <span className="sample-tag">VILLAGE</span>
+                </div>
+                <h3>{name}</h3>
+                <p>
+                  {selectedMandal === 'All' ? 'Village facilities preview' : `${selectedMandal.split(' (')[0]} zone`} · Entry {String(i + 1).padStart(2, '0')}
+                </p>
+                <div className="dir-facts">
+                  <span><Route size={14} />Road access</span>
+                  <span><Droplets size={14} />Water info</span>
+                </div>
+                <button className="text-button" onClick={() => go('problems')}>
+                  View details <ArrowRight size={14} />
+                </button>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <>
       <PageHero
         eyebrow="DISTRICT DIRECTORY"
-        title={te ? (isM ? 'మండలాల డైరెక్టరీ' : 'గ్రామాల డైరెక్టరీ') : (isM ? 'Mandal directory' : 'Village directory')}
+        title={te ? 'మండలాల డైరెక్టరీ' : 'Mandal directory'}
         desc="Directory preview for this project demonstration. Verify administrative names and records with official sources before operational use."
       />
       <div className="page-content">
@@ -2099,9 +2409,8 @@ function Directory({ te, page, go }) {
         <div className="directory-tools">
           <div className="searchbox">
             <Search size={17} />
-            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={isM ? 'Search mandals…' : 'Search sample villages…'} />
+            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search mandals…" />
           </div>
-          {!isM && <select><option>All mandals</option>{mandals.map((x) => <option key={x}>{x}</option>)}</select>}
           <span className="muted">{list.length} results</span>
         </div>
         <div className="directory-grid">
@@ -2109,15 +2418,15 @@ function Directory({ te, page, go }) {
             <div className="directory-card" key={name}>
               <div className="dir-top">
                 <span className="dir-icon"><MapPin size={18} /></span>
-                <span className="sample-tag">{isM ? 'REFERENCE' : 'SAMPLE'}</span>
+                <span className="sample-tag">REFERENCE</span>
               </div>
               <h3>{name}</h3>
-              <p>{isM ? 'Mandal information preview' : 'Village facilities preview'} · Demo entry {String(i + 1).padStart(2, '0')}</p>
+              <p>Mandal information preview · Demo entry {String(i + 1).padStart(2, '0')}</p>
               <div className="dir-facts">
                 <span><Route size={14} />Road access</span>
                 <span><Droplets size={14} />Water info</span>
               </div>
-              <button className="text-button" onClick={() => go(isM ? 'villages' : 'problems')}>
+              <button className="text-button" onClick={() => go('villages')}>
                 View details <ArrowRight size={14} />
               </button>
             </div>
@@ -2230,13 +2539,70 @@ function Report({ te, go, addCitizenComplaint, session }) {
   }
 
   return (
-    <>
-      <PageHero
-        eyebrow="CITIZEN SERVICES"
-        title={te ? 'సమస్యను నివేదించండి' : 'Report a problem'}
-        desc="Tell us what is happening in your community. Your demo report stays in this browser."
-      />
-      <div className="report-layout">
+    <div className="about-page-root">
+      <section className="about-hero-banner">
+        <div className="about-hero-bg" />
+        <div className="about-hero-overlay" />
+        <div className="about-container about-hero-inner">
+          <div className="about-hero-top">
+            <button type="button" className="about-back-btn" onClick={() => go('home')}>
+              <ArrowLeft size={16} />
+              <span>{te ? 'హోమ్ పేజీకి తిరిగి వెళ్ళండి' : 'Back to Home'}</span>
+            </button>
+            <span className="about-official-pill">
+              <ClipboardList size={14} />
+              <span>{te ? 'పౌర సేవలు · ఫిర్యాదు నమోదు' : 'CITIZEN SERVICES · FILE A GRIEVANCE'}</span>
+            </span>
+          </div>
+
+          <div className="about-hero-grid">
+            <div className="about-hero-copy">
+              <h1>{te ? 'గ్రామ సమస్యను నివేదించండి' : 'File a Village Grievance'}</h1>
+              <p>
+                {te
+                  ? 'మీ గ్రామంలోని రోడ్డు, నీరు, విద్యుత్ లేదా ఇతర సమస్యలను ఫోటోతో నమోదు చేయండి. మీ నివేదిక ఈ బ్రౌజర్‌లో సురక్షితంగా భద్రపరచబడుతుంది.'
+                  : 'Submit village road, drinking water, power, health, or civic problems with photo and GPS coordinates for Mandal Officer verification and District Department action.'}
+              </p>
+              <div className="about-hero-actions">
+                <button type="button" className="about-btn-blue" onClick={() => go('track')}>
+                  <Search size={16} />
+                  <span>{te ? 'ఫిర్యాదు స్థితి ట్రాక్' : 'Track Complaint Status'}</span>
+                </button>
+                <button type="button" className="about-btn-green" onClick={() => go('history')}>
+                  <History size={16} />
+                  <span>{te ? 'నివేదిక చరిత్ర చూడండి' : 'View Report History'}</span>
+                </button>
+              </div>
+            </div>
+
+            <div className="about-hero-kpis">
+              <div className="about-kpi-glass">
+                <ClipboardList size={22} className="ak-green" />
+                <strong>Step 1</strong>
+                <span>{te ? 'పౌరుడు సమర్పించడం' : 'Citizen Submits Photo & GPS'}</span>
+              </div>
+              <div className="about-kpi-glass">
+                <ShieldCheck size={22} className="ak-blue" />
+                <strong>Step 2</strong>
+                <span>{te ? 'మండల అధికారి పరిశీలన' : 'Mandal Officer Checks'}</span>
+              </div>
+              <div className="about-kpi-glass">
+                <Forward size={22} className="ak-green" />
+                <strong>Step 3</strong>
+                <span>{te ? 'జిల్లా శాఖకు పంపడం' : 'District Dept Assignment'}</span>
+              </div>
+              <div className="about-kpi-glass">
+                <CheckCircle2 size={22} className="ak-blue" />
+                <strong>Step 4</strong>
+                <span>{te ? 'సమస్య పరిష్కారం' : 'Verified Resolution'}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <div className="about-container about-sections-stack">
+        <div className="report-layout report-fullwidth-layout">
         <div className="report-main">
           <DemoNotice>This is a demonstration frontend. Complaints are not submitted to government departments.</DemoNotice>
           <form className="panel report-form" onSubmit={submit} noValidate>
@@ -2336,7 +2702,8 @@ function Report({ te, go, addCitizenComplaint, session }) {
           </div>
         </aside>
       </div>
-    </>
+      </div>
+    </div>
   );
 }
 
@@ -2350,7 +2717,7 @@ function Field({ label, error, wide, children }) {
   );
 }
 
-function Track({ te, complaints, initialId, onPreviewPhoto }) {
+function Track({ te, go, complaints, initialId, onPreviewPhoto }) {
   const [id, setId] = useState(initialId || '');
   const [item, setItem] = useState(() =>
     initialId ? complaints.find((c) => c.id.toLowerCase() === initialId.toLowerCase()) || null : null
@@ -2365,20 +2732,83 @@ function Track({ te, complaints, initialId, onPreviewPhoto }) {
     }
   }, [initialId, complaints]);
 
-  const search = (e) => {
-    e.preventDefault();
-    setItem(complaints.find((c) => c.id.toLowerCase() === id.trim().toLowerCase()) || null);
+  const lookupById = (targetId) => {
+    setId(targetId);
+    setItem(complaints.find((c) => c.id.toLowerCase() === targetId.trim().toLowerCase()) || null);
     setSearched(true);
   };
 
+  const search = (e) => {
+    e.preventDefault();
+    lookupById(id);
+  };
+
+  const sampleIds = complaints.slice(0, 3).map((c) => c.id);
+  const resolvedCount = complaints.filter((c) => c.status === 'Resolved').length;
+  const activeCount = complaints.filter((c) => c.forwardedToDistrict || c.status === 'In Progress').length;
+
   return (
-    <>
-      <PageHero
-        eyebrow="CITIZEN SERVICES"
-        title={te ? 'ఫిర్యాదు స్థితి' : 'Track a complaint'}
-        desc="Enter the demo complaint ID from your confirmation to view Mandal Officer verification and District Officer progress."
-      />
-      <div className="track-wrap">
+    <div className="about-page-root">
+      <section className="about-hero-banner">
+        <div className="about-hero-bg" />
+        <div className="about-hero-overlay" />
+        <div className="about-container about-hero-inner">
+          <div className="about-hero-top">
+            <button type="button" className="about-back-btn" onClick={() => go('home')}>
+              <ArrowLeft size={16} />
+              <span>{te ? 'హోమ్ పేజీకి తిరిగి వెళ్ళండి' : 'Back to Home'}</span>
+            </button>
+            <span className="about-official-pill">
+              <Search size={14} />
+              <span>{te ? 'పౌర సేవలు · ఫిర్యాదు ట్రాకింగ్' : 'CITIZEN SERVICES · COMPLAINT TRACKING'}</span>
+            </span>
+          </div>
+
+          <div className="about-hero-grid">
+            <div className="about-hero-copy">
+              <h1>{te ? 'ఫిర్యాదు స్థితి ట్రాకింగ్' : 'Track Your Complaint Status'}</h1>
+              <p>
+                {te
+                  ? 'మీ ఫిర్యాదు ఐడిని నమోదు చేసి మండల అధికారి పరిశీలన మరియు జిల్లా అధికారి పురోగతిని లైవ్‌గా చూడండి.'
+                  : 'Enter your complaint reference ID to inspect live Mandal Officer verification, assigned District Department action, evidence photos, and step-by-step resolution timeline.'}
+              </p>
+              <div className="track-quick-picks">
+                <span>{te ? 'నమూనా ఐడిలు:' : 'Quick Try:'}</span>
+                {sampleIds.map((sample) => (
+                  <button key={sample} type="button" className="tqp-pill" onClick={() => lookupById(sample)}>
+                    {sample}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="about-hero-kpis">
+              <div className="about-kpi-glass">
+                <ClipboardList size={22} className="ak-blue" />
+                <strong>{complaints.length}</strong>
+                <span>{te ? 'మొత్తం నివేదికలు' : 'Demo Records Tracked'}</span>
+              </div>
+              <div className="about-kpi-glass">
+                <Forward size={22} className="ak-green" />
+                <strong>{activeCount}</strong>
+                <span>{te ? 'జిల్లా స్థాయిలో కొనసాగుతున్నాయి' : 'Forwarded / Active'}</span>
+              </div>
+              <div className="about-kpi-glass">
+                <CheckCircle2 size={22} className="ak-green" />
+                <strong>{resolvedCount}</strong>
+                <span>{te ? 'పరిష్కరించినవి' : 'Resolved Issues'}</span>
+              </div>
+              <div className="about-kpi-glass">
+                <ShieldCheck size={22} className="ak-blue" />
+                <strong>3-Level</strong>
+                <span>{te ? 'పారదర్శక వర్క్‌ఫ్లో' : 'Verified Workflow'}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <div className="about-container about-sections-stack">
         <div className="track-search panel">
           <span className="track-search-icon"><Search size={21} /></span>
           <div>
@@ -2396,7 +2826,7 @@ function Track({ te, complaints, initialId, onPreviewPhoto }) {
           <div className="empty-state">
             <CircleHelp size={24} />
             <h3>No matching report found</h3>
-            <p>Check your complaint ID and try again. Sample ID: <button onClick={() => setId('MA-2025-1049')}>MA-2025-1049</button></p>
+            <p>Check your complaint ID and try again. Sample ID: <button onClick={() => lookupById('MA-2025-1049')}>MA-2025-1049</button></p>
           </div>
         )}
 
@@ -2482,7 +2912,7 @@ function Track({ te, complaints, initialId, onPreviewPhoto }) {
           </div>
         )}
       </div>
-    </>
+    </div>
   );
 }
 
@@ -2557,7 +2987,7 @@ function escapeHtml(x) {
   return String(x).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
 
-function Development({ te }) {
+function Development({ te, go, session }) {
   const rows = [
     ['Road Development', 'Road access and maintenance', 72],
     ['Drinking Water', 'Water service access', 61],
@@ -2569,13 +2999,71 @@ function Development({ te }) {
     ['Internet Connectivity', 'Network availability', 55]
   ];
   return (
-    <>
-      <PageHero
-        eyebrow="PUBLIC INFORMATION"
-        title={te ? 'అభివృద్ధి పర్యవేక్షణ' : 'Development monitoring'}
-        desc="Explore illustrative indicators for key development themes. Percentages are sample UI data and are not official measurements."
-      />
-      <div className="page-content">
+    <div className="about-page-root">
+      <section className="about-hero-banner">
+        <div className="about-hero-bg" />
+        <div className="about-hero-overlay" />
+        <div className="about-container about-hero-inner">
+          <div className="about-hero-top">
+            <button type="button" className="about-back-btn" onClick={() => go('home')}>
+              <ArrowLeft size={16} />
+              <span>{te ? 'హోమ్ పేజీకి తిరిగి వెళ్ళండి' : 'Back to Home'}</span>
+            </button>
+            <span className="about-official-pill">
+              <TrendingUp size={14} />
+              <span>{te ? 'ప్రజా సమాచారం · అభివృద్ధి పర్యవేక్షణ' : 'PUBLIC INFORMATION · DEVELOPMENT MONITORING'}</span>
+            </span>
+          </div>
+
+          <div className="about-hero-grid">
+            <div className="about-hero-copy">
+              <h1>{te ? 'జిల్లా అభివృద్ధి పర్యవేక్షణ' : 'Development Monitoring & Infrastructure'}</h1>
+              <p>
+                {te
+                  ? 'రోడ్లు, తాగునీరు, విద్య, ఆరోగ్యం మరియు డిజిటల్ కనెక్టివిటీ వంటి ముఖ్య రంగాలలోని పురోగతి సూచికలను చూడండి.'
+                  : 'Explore illustrative indicators for key development themes across Alluri Sitharama Raju District. Percentages are sample UI data and are not official measurements.'}
+              </p>
+              <div className="about-hero-actions">
+                {session?.role !== 'officer' && (
+                  <button type="button" className="about-btn-green" onClick={() => go('report')}>
+                    <span>{te ? 'అభివృద్ధి సమస్య నివేదించండి' : 'Report Infrastructure Gap'}</span>
+                    <ArrowRight size={16} />
+                  </button>
+                )}
+                <button type="button" className="about-btn-blue" onClick={() => go('roads')}>
+                  <Route size={16} />
+                  <span>{te ? 'రవాణా & ఘాట్ రోడ్లు' : 'Transport & Roads'}</span>
+                </button>
+              </div>
+            </div>
+
+            <div className="about-hero-kpis">
+              <div className="about-kpi-glass">
+                <Activity size={22} className="ak-green" />
+                <strong>{rows.length} Sectors</strong>
+                <span>{te ? 'అభివృద్ధి రంగాలు' : 'Tracked Themes (Demo)'}</span>
+              </div>
+              <div className="about-kpi-glass">
+                <GraduationCap size={22} className="ak-blue" />
+                <strong>84%</strong>
+                <span>{te ? 'విద్యా సదుపాయాలు' : 'Education Index (Demo)'}</span>
+              </div>
+              <div className="about-kpi-glass">
+                <Route size={22} className="ak-green" />
+                <strong>72%</strong>
+                <span>{te ? 'రోడ్ల అభివృద్ధి' : 'Road Access (Demo)'}</span>
+              </div>
+              <div className="about-kpi-glass">
+                <Droplets size={22} className="ak-blue" />
+                <strong>61%</strong>
+                <span>{te ? 'తాగునీటి సరఫరా' : 'Drinking Water (Demo)'}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <div className="about-container about-sections-stack">
         <DemoNotice>All progress indicators below are illustrative demonstration values. They are not official statistics.</DemoNotice>
         <div className="development-grid">
           {rows.map(([title, desc, v], i) => (
@@ -2591,7 +3079,7 @@ function Development({ te }) {
           ))}
         </div>
       </div>
-    </>
+    </div>
   );
 }
 

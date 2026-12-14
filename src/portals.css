@@ -1820,3 +1820,196 @@
     padding: 14px;
   }
 }
+
+
+/* ---------- 6. ENHANCED MOBILE DASHBOARD SUPPORT ---------- */
+.ps-shell,
+.rl-page {
+  overflow-x: clip;
+}
+
+.ps-mobile-bottom-nav {
+  display: none;
+}
+
+@media (max-width: 960px) {
+  .ps-header {
+    padding: 0 12px;
+    gap: 8px;
+  }
+  .ps-font-group {
+    display: none;
+  }
+  .ps-main {
+    padding: 16px 14px 92px;
+  }
+  .ps-notif-popover {
+    width: min(310px, calc(100vw - 24px));
+    right: -4px;
+  }
+  .ps-mobile-bottom-nav {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 2px;
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 88;
+    background: rgba(255, 255, 255, 0.96);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border-top: 1px solid #d5e3db;
+    padding: 6px 6px calc(6px + env(safe-area-inset-bottom, 0px));
+    box-shadow: 0 -6px 22px rgba(8, 34, 20, 0.12);
+  }
+  .theme-dark .ps-mobile-bottom-nav {
+    background: rgba(18, 30, 24, 0.96);
+    border-top-color: #2b4034;
+    box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.45);
+  }
+  .ps-mbn-btn {
+    border: 0;
+    background: transparent;
+    color: #466153;
+    border-radius: 10px;
+    padding: 5px 4px;
+    display: grid;
+    justify-items: center;
+    gap: 3px;
+    font-size: 10.5px;
+    font-weight: 700;
+    min-width: 0;
+  }
+  .theme-dark .ps-mbn-btn {
+    color: #9eb7a9;
+  }
+  .ps-mbn-btn > span:last-child {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .ps-mbn-ico {
+    position: relative;
+    display: grid;
+    place-items: center;
+  }
+  .ps-mbn-badge {
+    position: absolute;
+    top: -4px;
+    right: -8px;
+    font-style: normal;
+    min-width: 15px;
+    height: 15px;
+    padding: 0 4px;
+    border-radius: 999px;
+    background: #e53935;
+    color: #ffffff;
+    font-size: 9.5px;
+    font-weight: 800;
+    display: grid;
+    place-items: center;
+  }
+  .ps-mobile-bottom-nav.tone-blue .ps-mbn-btn.active { background: #e8f1fd; color: #1565c0; }
+  .ps-mobile-bottom-nav.tone-orange .ps-mbn-btn.active { background: #fff2e6; color: #c85808; }
+  .ps-mobile-bottom-nav.tone-green .ps-mbn-btn.active { background: #e6f6ec; color: #167c3b; }
+  .ps-mobile-bottom-nav.tone-purple .ps-mbn-btn.active { background: #f3e8ff; color: #6d28d9; }
+  .theme-dark .ps-mobile-bottom-nav .ps-mbn-btn.active {
+    background: rgba(34, 154, 76, 0.25);
+    color: #8bf2a6;
+  }
+}
+
+@media (max-width: 640px) {
+  .ps-brand-text span {
+    display: none;
+  }
+  .ps-util-btn {
+    padding: 0 9px;
+    min-height: 36px;
+  }
+  .ps-util-btn span {
+    display: none;
+  }
+  .pd-head h1 {
+    font-size: 21px;
+  }
+  .pd-head-actions {
+    width: 100%;
+  }
+  .pd-head-actions > button {
+    flex: 1;
+    justify-content: center;
+    min-height: 40px;
+  }
+  .pd-kpi-5 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .pd-kpi-5 > :last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+  .pd-kpi-card {
+    padding: 12px;
+    gap: 10px;
+  }
+  .pd-kpi-card strong {
+    font-size: 20px;
+  }
+  .pd-panel {
+    padding: 14px;
+    gap: 12px;
+  }
+  .pd-row-card,
+  .pd-proof-box,
+  .pd-profile-head {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .pd-table-actions,
+  .pd-officer-btns,
+  .pd-officer-assign-row {
+    width: 100%;
+  }
+  .pd-table-actions button,
+  .pd-officer-btns button {
+    min-height: 38px;
+  }
+  .pd-search-inline {
+    min-width: 0;
+    width: 100%;
+  }
+  .pd-filter-right {
+    width: 100%;
+  }
+  .pd-filter-right select {
+    flex: 1;
+    min-height: 38px;
+  }
+  .pd-meta-4 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .rl-container,
+  .rl-form-stage {
+    padding: 14px;
+  }
+  .rl-form-panel {
+    padding: 16px;
+  }
+  .rl-active-actions,
+  .rl-role-pills {
+    width: 100%;
+  }
+  .rl-role-pill {
+    flex: 1;
+    justify-content: center;
+  }
+}
+
+@media (max-width: 420px) {
+  .pd-kpi-5,
+  .pd-meta-4 {
+    grid-template-columns: 1fr;
+  }
+}

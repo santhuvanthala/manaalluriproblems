@@ -188,6 +188,44 @@ export default function PortalShell({
           <div className="ps-content">{children}</div>
         </main>
       </div>
+
+      {/* Mobile Bottom Quick-Tab Bar (shown <= 960px) */}
+      <nav className={`ps-mobile-bottom-nav tone-${roleTone}`} aria-label="Mobile dashboard quick tabs">
+        {sidebarItems
+          .filter((item) => item.id !== 'logout')
+          .slice(0, 4)
+          .map((item) => {
+            const Icon = item.Icon;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                className={activeTab === item.id ? 'ps-mbn-btn active' : 'ps-mbn-btn'}
+                onClick={() => {
+                  setMobileOpen(false);
+                  onSelectTab(item.id);
+                }}
+              >
+                <span className="ps-mbn-ico">
+                  <Icon size={18} />
+                  {item.badge > 0 && <i className="ps-mbn-badge">{item.badge}</i>}
+                </span>
+                <span>{item.label}</span>
+              </button>
+            );
+          })}
+        <button
+          type="button"
+          className={mobileOpen ? 'ps-mbn-btn active' : 'ps-mbn-btn'}
+          onClick={() => setMobileOpen((v) => !v)}
+          aria-label="Open full dashboard menu"
+        >
+          <span className="ps-mbn-ico">
+            {mobileOpen ? <X size={18} /> : <Menu size={18} />}
+          </span>
+          <span>{te ? 'మెనూ' : 'Menu'}</span>
+        </button>
+      </nav>
     </div>
   );
 }
